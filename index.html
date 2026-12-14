@@ -718,7 +718,7 @@ const names = {};
 function thisMonth(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`}
 function shiftMonth(m,by){const [y,mo]=m.split("-").map(Number);return thisMonth(new Date(y,mo-1+by,1))}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-const BULAN=["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"];
+const BULAN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function fmtMonth(m){const [y,mo]=m.split("-").map(Number);return `${BULAN[mo-1]} ${y}`}
 function p2(n){return String(n).padStart(2,"0")}
 function fmtStamp(d){return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`} // date only, no time
@@ -753,7 +753,7 @@ function currentPosition(){
 }
 const gpsLabel=src=>src==="telefon"?"lokasi telefon":"dari foto";
 const mapsUrl=p=>`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
-function fmtDay(iso){try{return new Date(iso).toLocaleDateString("ms-MY",{day:"numeric",month:"short"})}catch{return""}}
+function fmtDay(iso){try{return new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}catch{return""}}
 function renderMonth(){document.getElementById("mname").textContent=fmtMonth(state.month);document.getElementById("mnext").disabled=state.month>=thisMonth()}
 function photo(r,t,s){return r?.photos?.[t]?.[s]?.asset ? r.photos[t][s] : null}
 // How many times this slot has been uploaded this month (photos from before the counter count as 1).
@@ -994,7 +994,7 @@ state.export=null; // {done,total,phase}
    its earliest Sebelum/Semasa/Selepas photo in that month's record). Every admin-approved (Sahkan)
    photo of that kolam then goes in, including ones taken after the end date, so each kolam's sheet
    is complete and a kolam never appears half in one report and half in the next. */
-const BLN3=["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
+const BLN3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const dmy=s=>{const [y,m,d]=s.split("-");return `${d}/${m}/${y}`};
 const photoDay=p=>{try{return ymd(new Date(p.takenAt||p.at))}catch{return ""}};
