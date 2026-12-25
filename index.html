@@ -405,7 +405,7 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .toast.err{background:var(--danger);color:#fff}
 
 /* Sandbox (test copy): red bar at the top; every write to Supabase is blocked in the script */
-.sbx{position:sticky;top:0;z-index:60;background:#b3261e;color:#fff;text-align:center;font:700 .92rem/1.3 var(--f-body);padding:8px 12px;letter-spacing:.02em}
+.sbx{position:sticky;top:0;z-index:6;background:#b3261e;color:#fff;text-align:center;font:700 .92rem/1.3 var(--f-body);padding:8px 12px;letter-spacing:.02em}
 .sbx small{display:block;font-weight:500;opacity:.92}
 /* Jadual kerja: planned (from the base month) vs actual (first Hantar date) */
 .jhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
@@ -1654,7 +1654,41 @@ document.addEventListener("submit",e=>{
 
 /* ---------- screens ---------- */
 const scr=()=>document.getElementById("screen");
+/* ---------- browser back button ----------
+   Each page the user opens (zone list, kolam, Jadual, Admin, password) is one browser-history step, so the phone's
+   Back button returns to the previous page, with that list's filter, search and scroll position. An open photo is
+   its own step: Back closes it first. Sign-in and sign-out replace the step instead, so Back never returns into the
+   app after logging out, and a forced password change cannot be skipped. */
+try{ history.scrollRestoration="manual"; }catch{}
+let navPop=false, navSkip=false;
+const isNav=h=>h&&h.app==="fkk";
+function navSaveCurrent(){ // keep the page being left up to date (filter, search, scroll) before moving on
+  const h=history.state; if(navPop||!isNav(h)||h.screen!==state.screen||h.viewer) return;
+  try{ history.replaceState({...h,filter:state.filter,q:state.q,y:window.scrollY},""); }catch{}
+}
+function navRecord(){ // after go() has switched screen
+  if(navPop) return;
+  const h=history.state, snap={app:"fkk",screen:state.screen,zone:state.zone,locId:state.locId,filter:state.filter,q:state.q,y:0,forced:!!(state.screen==="pwchange"&&state.forced)};
+  const same=isNav(h)&&!h.viewer&&h.screen===snap.screen&&h.locId===snap.locId&&h.zone===snap.zone;
+  const replace=!state.me||snap.screen==="auth"||snap.forced||!isNav(h)||h.screen==="auth"||h.forced||same;
+  try{
+    if(replace) history.replaceState({...snap,prev:same?h.prev:(isNav(h)&&h.viewer?h.prev:null)},"");
+    else history.pushState({...snap,prev:{screen:h.screen,zone:h.zone,locId:h.locId}},"");
+  }catch{}
+}
+window.addEventListener("popstate",e=>{
+  if(navSkip){ navSkip=false; return; }
+  if(state.viewing){ closeViewer(true); return; }   // Back closes an open photo first
+  const h=e.state;
+  if(!isNav(h)||h.viewer||!state.me) return;        // signed out: stay on the sign-in page
+  navPop=true;
+  try{ state.jScroll=null; go(h.screen,{zone:h.zone,locId:h.locId,filter:h.filter??"all",q:h.q??""}); }
+  finally{ navPop=false; }
+  if(h.screen==="jadual") state.jScroll=null;
+  const y=h.y||0; requestAnimationFrame(()=>window.scrollTo(0,y));
+});
 function go(screen,opts={}){
+  navSaveCurrent();
   if(screen==="admin" && !state.isAdmin && !state.isOwner) screen=state.me?"zones":"auth";
   if(screen==="jadual" && !state.isAdmin) screen=state.me?"zones":"auth";
   if(screen==="jadual" && !state.jMonth) state.jMonth=state.month;
@@ -1662,7 +1696,7 @@ function go(screen,opts={}){
   if(state.me?.mustChange && screen!=="admin") { screen="pwchange"; opts={...opts,forced:true}; }
   if(screen==="admin"){ state.adminEdit=null; state.adminDel=null; subscribeUsers(); setTimeout(()=>{ if(db) loadAdminMonth(); loadStorage(); },0); }
   Object.assign(state,{screen},opts); state.sendConfirm=false; state.delAsk=null;
-  closeViewer();
+  closeViewer(true);
   document.getElementById("datebox").hidden = ["auth","admin","pwchange","jadual"].includes(screen);
   document.getElementById("topbrand").hidden = !["auth","zones"].includes(screen);
   if(screen==="auth") renderAuth();
@@ -1672,6 +1706,7 @@ function go(screen,opts={}){
   if(screen==="list") renderListShell();
   if(screen==="loc") renderLoc();
   if(screen==="jadual") renderJadual();
+  navRecord();
   window.scrollTo(0,0);
 }
 function refresh(){
@@ -1853,7 +1888,7 @@ function renderJadual(){
     <div class="jhead"><p class="lede" style="margin:0">Dirancang berbanding sebenar (tarikh mula-mula Hantar)</p>
       <div class="mstep" role="group" aria-label="Bulan jadual"><button data-act="jprev" aria-label="Bulan sebelumnya" ${m<=JADUAL_FIRST?"disabled":""}>${ICON.back}</button><output>${fmtMonth(m)}</output><button data-act="jnext" aria-label="Bulan seterusnya" ${m>=shiftMonth(thisMonth(),12)?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div></div>
     <div id="jbody"></div>`;
-  state.jScroll=m;
+  state.jScroll=navPop?null:m;
   updateJadual();
 }
 function updateJadual(){
@@ -2037,7 +2072,7 @@ function fillNames(){ // users are only ever shown by their username
 }
 
 /* ---------- viewer ---------- */
-function openViewer(task,stage){state.viewing={task,stage,confirm:false,busy:false,flag:false,note:""};renderViewer()}
+function openViewer(task,stage){const was=!!state.viewing;state.viewing={task,stage,confirm:false,busy:false,flag:false,note:""};renderViewer();if(!was&&isNav(history.state)&&!history.state.viewer){try{history.pushState({...history.state,viewer:true},"")}catch{}}}
 const REASONS=["Foto kabur","Lokasi tidak tepat","Kerja belum siap","Sudut tidak jelas","Foto terlalu gelap"];
 function reviewBox(c){
   const who=rv=>`${esc(showName(rv.reviewer_name||"")||"Admin")} · ${fmtStamp(new Date(rv.at))}`;
@@ -2118,7 +2153,7 @@ async function deleteFromTile(task,stage){
   catch(e){ toast(/dihantar/i.test(e?.message||"")?"Foto ini telah dihantar dan tidak boleh dipadam.":"Foto tidak dapat dipadam. Cuba lagi.",true); }
   finally{ delete state.busy[key]; refresh(); }
 }
-function closeViewer(){state.viewing=null;const v=document.getElementById("viewer");v.hidden=true;v.innerHTML=""}
+function closeViewer(quiet){const was=!!state.viewing;state.viewing=null;const v=document.getElementById("viewer");v.hidden=true;v.innerHTML="";if(was&&!quiet&&isNav(history.state)&&history.state.viewer){navSkip=true;history.back()}}
 function renderViewer(){
   const v=document.getElementById("viewer"), {task,stage}=state.viewing, loc=byId[state.locId];
   const r=state.reports[loc.id], p=photo(r,task,stage); if(!p) return closeViewer();
@@ -2160,7 +2195,11 @@ document.addEventListener("click",e=>{
   if(t.dataset.tdelyes){ const [a,b]=t.dataset.tdelyes.split("|"); deleteFromTile(a,b); return; }
   if(t.dataset.reason){ const v=state.viewing; if(!v) return; const cur=(v.note||"").trim(); v.note=cur?(cur.includes(t.dataset.reason)?cur:`${cur}; ${t.dataset.reason}`):t.dataset.reason; renderViewer(); return; }
   if(t.dataset.zone) go("list",{zone:t.dataset.zone,q:"",filter:t.dataset.f||"all"});
-  else if(t.dataset.go) go(t.dataset.go,t.dataset.go==="pwchange"?{forced:false}:{});
+  else if(t.dataset.go){
+    const pv=history.state?.prev, to=t.dataset.go;
+    if(t.classList.contains("back")&&isNav(history.state)&&!history.state.viewer&&pv&&pv.screen===to&&(to!=="list"||pv.zone===state.zone)){ history.back(); return; }
+    go(to,to==="pwchange"?{forced:false}:{});
+  }
   else if(t.dataset.loc) go("loc",t.dataset.z?{locId:t.dataset.loc,zone:t.dataset.z,q:"",filter:"all"}:{locId:t.dataset.loc});
   else if(t.dataset.filter){state.filter=t.dataset.filter;updateList()}
   else if(t.dataset.view){const [a,b]=t.dataset.view.split("|");openViewer(a,b)}
