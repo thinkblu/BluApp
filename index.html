@@ -1685,7 +1685,6 @@ window.addEventListener("popstate",e=>{
 function go(screen,opts={}){
   navSaveCurrent();
   if(screen==="admin" && !state.isAdmin && !state.isOwner) screen=state.me?"zones":"auth";
-  if(screen==="jadual" && !state.isAdmin) screen=state.me?"zones":"auth";
   if(screen==="jadual" && !state.jMonth) state.jMonth=state.month;
   if(!["auth","admin"].includes(screen) && !state.me) screen="auth";
   if(state.me?.mustChange && screen!=="admin") { screen="pwchange"; opts={...opts,forced:true}; }
@@ -1745,7 +1744,7 @@ function renderZones(){
       </button>`).join("")}
     </div>
     <section class="todo" id="todo"></section>
-    ${state.isAdmin?`<section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>`:""}
+    <section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>
     <section class="export" id="export" hidden></section>
     <section class="export" id="sublist" hidden></section>`;
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
