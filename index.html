@@ -406,7 +406,12 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 /* Jadual kerja: planned (from the base month) vs actual (first Hantar date) */
 .jhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
 .jstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
-.jstat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.jstat{display:block;width:100%;text-align:left;color:inherit;font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;--c:var(--accent)}
+.jstat.ok{--c:var(--ok)} .jstat.late{--c:var(--warn)} .jstat.over{--c:var(--danger)}
+.jstat[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.jstat[aria-pressed="true"] span{color:var(--ink)}
+.jshow{margin:0 0 10px;color:var(--muted);font-size:.88rem}
+.jpart{padding:8px 14px;border-bottom:1px solid var(--line);background:var(--sunken);color:var(--muted);font-size:.8rem}
 .jstat b{display:block;font:700 1.45rem/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
 .jstat span{color:var(--muted);font-size:.8rem}
 .jstat.ok b{color:var(--ok)} .jstat.late b{color:var(--warn)} .jstat.over b{color:var(--danger)}
@@ -422,6 +427,7 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .jday-d{font-weight:600;margin-right:6px}
 .jday-s{display:block;color:var(--muted);font-size:.84rem;margin-top:2px}
 .jday-s .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.jday-s .s-over,.jday-s .s-over .num{color:var(--danger);font-weight:600}
 .jday-h .chev{width:18px;height:18px;color:var(--muted);transition:transform .15s}
 .jday.open .jday-h .chev{transform:rotate(90deg)}
 .jbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--sunken);margin-top:7px}
@@ -1686,6 +1692,7 @@ function go(screen,opts={}){
   navSaveCurrent();
   if(screen==="admin" && !state.isAdmin && !state.isOwner) screen=state.me?"zones":"auth";
   if(screen==="jadual" && !state.jMonth) state.jMonth=state.month;
+  if(screen==="jadual" && !navPop) state.jFilter="all";
   if(!["auth","admin"].includes(screen) && !state.me) screen="auth";
   if(state.me?.mustChange && screen!=="admin") { screen="pwchange"; opts={...opts,forced:true}; }
   if(screen==="admin"){ state.adminEdit=null; state.adminDel=null; subscribeUsers(); setTimeout(()=>{ if(db) loadAdminMonth(); loadStorage(); },0); }
@@ -1822,7 +1829,11 @@ const PLAN_BASE="2026-11";
 const PLAN_HOLIDAYS=[]; // "YYYY-MM-DD" dates to skip as well as Fridays, e.g. "2027-02-06"
 const JADUAL_FIRST="2026-10";
 const HARI=["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
-state.jMonth=null; state.jOpen={}; state.jData={};
+state.jMonth=null; state.jOpen={}; state.jData={}; state.jFilter="all";
+// The summary cards filter the days. The filter stays while changing month or coming back from a kolam with Back,
+// and is cleared when the page is opened again from the main page.
+const J_FILTER={all:()=>true,done:x=>!!x.act,late:x=>x.st==="late",over:x=>x.st==="over"};
+const J_FLABEL={done:"sudah dihantar",late:"dihantar lewat",over:"tertunggak"};
 const dayOfIso=iso=>{ if(!iso) return null; const d=new Date(iso); return isNaN(d)?null:ymd(d); };
 const fmtJ=s=>{ const [y,m,d]=s.split("-").map(Number), x=new Date(y,m-1,d); return `${d} ${BLN3[m-1]} ${HARI[x.getDay()]}`; };
 const dayDiff=(a,b)=>{ const [y1,m1,d1]=a.split("-").map(Number), [y2,m2,d2]=b.split("-").map(Number); return Math.round((Date.UTC(y1,m1-1,d1)-Date.UTC(y2,m2-1,d2))/864e5); };
@@ -1894,6 +1905,8 @@ function updateJadual(){
   const {days,extra}=jadualRows(m,plan,cur.reports);
   const all=days.flatMap(d=>d.items), cnt=k=>all.filter(x=>x.st===k).length;
   const done=all.filter(x=>x.act).length, live=m===state.month;
+  const jf=state.jFilter, match=J_FILTER[jf], shown=jf==="all"?days:days.filter(d=>d.items.some(match));
+  const stat=(k,cls,n,label)=>`<button class="jstat ${cls}" data-act="jfilter" data-f="${k}" aria-pressed="${jf===k}"><b>${n}</b><span>${label}</span></button>`;
   const lastPl=days[days.length-1].date, spill=lastPl.slice(0,7)!==m;
   const row=x=>{
     const inner=`<span class="trow-main"><span class="row-t">${esc(x.l.t)}</span><span class="row-s">Zon ${x.l.z} · ${esc(x.l.j)} · ${esc(x.l.k)}</span>
@@ -1901,6 +1914,7 @@ function updateJadual(){
     return live?`<button class="jrow" data-loc="${x.l.id}" data-z="${x.l.z}">${inner}</button>`:`<div class="jrow">${inner}</div>`;
   };
   const dayHtml=d=>{
+    const its=d.items.filter(match); // with a filter on, an open day lists only its matching kolam
     const t=d.items.length, ok=d.items.filter(x=>x.st==="ok").length, late=d.items.filter(x=>x.st==="late").length, over=d.items.filter(x=>x.st==="over").length;
     const dn=ok+late, w=k=>`${t?k/t*100:0}%`, open=isJOpen(m,d.n), isToday=jTodayDay(m)===d.n;
     const tag=isToday?(jTodayCache[m].today?`<span class="pill j-today">Hari ini</span>`:`<span class="pill j-next">Seterusnya</span>`):"";
@@ -1908,22 +1922,23 @@ function updateJadual(){
       <button class="jday-h" data-act="jday" data-d="${d.n}" aria-expanded="${open}">
         <span class="jday-n">Hari ${d.n}</span>
         <span><span class="jday-d">${fmtJ(d.date)}</span>${tag}
-          <span class="jday-s"><span class="num">${t}</span> kolam · <span class="num">${dn}</span> siap${late?` · <span class="num">${late}</span> lewat`:""}${over?` · <span class="num">${over}</span> tertunggak`:""}</span>
+          <span class="jday-s"><span class="num">${t}</span> kolam · <span class="num">${dn}</span> siap${late?` · <span class="num">${late}</span> lewat`:""}${over?` · <span class="s-over"><span class="num">${over}</span> tertunggak</span>`:""}</span>
           <span class="jbar"><i class="jb-ok" style="width:${w(ok)}"></i><i class="jb-late" style="width:${w(late)}"></i><i class="jb-over" style="width:${w(over)}"></i></span></span>
         ${ICON.chev}</button>
-      ${open?`<div class="jlist">${t?d.items.map(row).join(""):`<div class="jrow"><span class="muted">Tiada kolam.</span></div>`}</div>`:""}
+      ${open?`<div class="jlist">${its.length<t?`<div class="jpart">Menunjukkan ${its.length} daripada ${t} kolam (${J_FLABEL[jf]})</div>`:""}${t?its.map(row).join(""):`<div class="jrow"><span class="muted">Tiada kolam.</span></div>`}</div>`:""}
     </div>`;
   };
   el.innerHTML=`
-    <div class="jstats">
-      <div class="jstat"><b>${all.length}</b><span>kolam dalam pelan</span></div>
-      <div class="jstat ok"><b>${done}</b><span>sudah dihantar</span></div>
-      <div class="jstat late"><b>${cnt("late")}</b><span>dihantar lewat</span></div>
-      <div class="jstat over"><b>${cnt("over")}</b><span>tertunggak</span></div>
+    <div class="jstats" role="group" aria-label="Tapis hari">
+      ${stat("all","",all.length,"kolam dalam pelan")}
+      ${stat("done","ok",done,"sudah dihantar")}
+      ${stat("late","late",cnt("late"),"dihantar lewat")}
+      ${stat("over","over",cnt("over"),"tertunggak")}
     </div>
     <div class="jlegend">${["ok","late","over","today","wait"].map(k=>`<span class="pill j-${k}">${J_LABEL[k]}</span>`).join("")}</div>
-    <div class="jdays">${days.map(dayHtml).join("")}</div>
-    ${extra.length?`<div class="jsec"><h2>Tiada dalam pelan</h2><p class="muted">Kolam ini tidak dihantar dalam ${fmtMonth(PLAN_BASE)}, jadi belum ada Hari untuknya.</p>
+    ${jf!=="all"&&shown.length?`<p class="jshow">Menunjukkan ${shown.length} daripada ${days.length} hari: hanya hari yang ada kolam ${J_FLABEL[jf]}.</p>`:""}
+    <div class="jdays">${shown.length?shown.map(dayHtml).join(""):`<p class="muted">Tiada kolam ${J_FLABEL[jf]} dalam ${fmtMonth(m)}.</p>`}</div>
+    ${extra.length&&jf==="all"?`<div class="jsec"><h2>Tiada dalam pelan</h2><p class="muted">Kolam ini tidak dihantar dalam ${fmtMonth(PLAN_BASE)}, jadi belum ada Hari untuknya.</p>
       <div class="tlist">${extra.map(x=>`<div class="jrow"><span class="trow-main"><span class="row-t">${esc(x.l.t)}</span><span class="row-s">Zon ${x.l.z} · ${esc(x.l.j)} · ${esc(x.l.k)}</span><span class="jdate">Sebenar ${x.act?fmtJ(x.act):"—"}</span></span></div>`).join("")}</div></div>`:""}
     <p class="jnote" id="jnote">Pelan: ${plan.days} hari, disusun mengikut tarikh mula-mula Hantar dalam ${fmtMonth(PLAN_BASE)}. Hari 1 = hari pertama bukan Jumaat dalam bulan ini; hari Jumaat${PLAN_HOLIDAYS.length?" dan cuti":""} dilangkau.${spill?` Pelan bulan ini berakhir pada ${fmtJ(lastPl)} (bulan berikutnya).`:""} Tarikh sebenar = tarikh kolam mula-mula dihantar (Hantar) dalam rekod ${fmtMonth(m)}${live?", dikemas kini secara langsung":""}.</p>`;
   jScrollToFocus();
@@ -2168,6 +2183,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("[data-zone],[data-go],[data-loc],[data-filter],[data-view],[data-act],[data-auth],[data-admin],[data-reason],[data-xr],[data-tdel],[data-tdelyes],[data-tdelno]"); if(!t) return;
   const aa=t.dataset.act;
   if(aa==="jprev"||aa==="jnext"){ const nx=shiftMonth(state.jMonth,aa==="jprev"?-1:1); if(nx<JADUAL_FIRST||nx>shiftMonth(thisMonth(),12)) return; state.jMonth=nx; renderJadual(); return; }
+  if(aa==="jfilter"){ const f=t.dataset.f; state.jFilter=state.jFilter===f?"all":f; updateJadual(); document.querySelector(`#jbody .jstat[data-f="${f}"]`)?.focus({preventScroll:true}); return; } // tapping the active card again shows all days
   if(aa==="jday"){ const k=`${state.jMonth}|${t.dataset.d}`; state.jOpen[k]=!isJOpen(state.jMonth,+t.dataset.d); updateJadual(); return; }
   if(aa==="azip"){ downloadMonthZip(); return; }
   if(aa==="adel"){ state.adminDel={ok:false}; renderAdmin(); return; }
