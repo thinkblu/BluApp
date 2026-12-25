@@ -418,10 +418,12 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .jlegend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .jdays{display:flex;flex-direction:column;gap:8px}
 .jday{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.jday.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.jday.today{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent-soft) 60%,var(--surface))}
+.jday-h .pill{margin:4px 0 0 0}
+.j-next{background:var(--accent);color:var(--accent-ink)}
 .jday-h{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 14px;color:inherit}
 .jday-n{font:700 1.15rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.03em;color:var(--accent);min-width:3.4em}
-.jday-d{font-weight:600}
+.jday-d{font-weight:600;margin-right:6px}
 .jday-s{display:block;color:var(--muted);font-size:.84rem;margin-top:2px}
 .jday-s .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
 .jday-h .chev{width:18px;height:18px;color:var(--muted);transition:transform .15s}
@@ -1793,7 +1795,7 @@ const JADUAL_FIRST="2026-10";
 const HARI=["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
 state.jMonth=null; state.jOpen={}; state.jData={};
 const dayOfIso=iso=>{ if(!iso) return null; const d=new Date(iso); return isNaN(d)?null:ymd(d); };
-const fmtJ=s=>{ const [y,m,d]=s.split("-").map(Number), x=new Date(y,m-1,d); return `${HARI[x.getDay()]} ${d} ${BLN3[m-1]}`; };
+const fmtJ=s=>{ const [y,m,d]=s.split("-").map(Number), x=new Date(y,m-1,d); return `${d} ${BLN3[m-1]} ${HARI[x.getDay()]}`; };
 const dayDiff=(a,b)=>{ const [y1,m1,d1]=a.split("-").map(Number), [y2,m2,d2]=b.split("-").map(Number); return Math.round((Date.UTC(y1,m1-1,d1)-Date.UTC(y2,m2-1,d2))/864e5); };
 function planFrom(reports){ // locId -> Day number, from the base month's first Hantar dates
   const at={}; for(const l of LOCS){ const d=dayOfIso(firstSentAt(reports[l.id])); if(d) at[l.id]=d; }
@@ -1817,9 +1819,10 @@ function jReports(m){ // reports of month m: live for the month in the picker, o
   }
   return c&&c.reports?c:{loading:true};
 }
+// The day to highlight: today's Hari, or if today has none (a Friday, or a date outside the plan), the next Hari after today
 const isJOpen=(m,n)=>{ const v=state.jOpen[`${m}|${n}`]; return v===undefined?jTodayDay(m)===n:v; };
 let jTodayCache={};
-const jTodayDay=m=>jTodayCache[m]??null;
+const jTodayDay=m=>jTodayCache[m]?.n??null;
 function jadualRows(month,plan,reports){
   const dates=planDates(month,plan.days), today=ymd(new Date());
   const days=dates.map((d,i)=>({n:i+1,date:d,items:[]}));
@@ -1832,7 +1835,7 @@ function jadualRows(month,plan,reports){
     days[n-1].items.push({l,pl,act,v,st});
   }
   for(const d of days) d.items.sort((a,b)=>(a.act?0:1)-(b.act?0:1)||(a.act||"").localeCompare(b.act||"")||a.l.z.localeCompare(b.l.z)||a.l.n.localeCompare(b.l.n));
-  jTodayCache[month]=(days.find(d=>d.date===today)||{}).n??null;
+  const f=days.find(d=>d.date>=today); jTodayCache[month]=f?{n:f.n,today:f.date===today}:null;
   return {days,extra,today};
 }
 const J_LABEL={ok:"Ikut jadual",late:"Lewat",over:"Tertunggak",today:"Hari ini",wait:"Belum tiba"};
@@ -1850,6 +1853,7 @@ function renderJadual(){
     <div class="jhead"><p class="lede" style="margin:0">Dirancang berbanding sebenar (tarikh mula-mula Hantar)</p>
       <div class="mstep" role="group" aria-label="Bulan jadual"><button data-act="jprev" aria-label="Bulan sebelumnya" ${m<=JADUAL_FIRST?"disabled":""}>${ICON.back}</button><output>${fmtMonth(m)}</output><button data-act="jnext" aria-label="Bulan seterusnya" ${m>=shiftMonth(thisMonth(),12)?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div></div>
     <div id="jbody"></div>`;
+  state.jScroll=m;
   updateJadual();
 }
 function updateJadual(){
@@ -1871,10 +1875,11 @@ function updateJadual(){
   const dayHtml=d=>{
     const t=d.items.length, ok=d.items.filter(x=>x.st==="ok").length, late=d.items.filter(x=>x.st==="late").length, over=d.items.filter(x=>x.st==="over").length;
     const dn=ok+late, w=k=>`${t?k/t*100:0}%`, open=isJOpen(m,d.n), isToday=jTodayDay(m)===d.n;
+    const tag=isToday?(jTodayCache[m].today?`<span class="pill j-today">Hari ini</span>`:`<span class="pill j-next">Seterusnya</span>`):"";
     return `<div class="jday${open?" open":""}${isToday?" today":""}">
       <button class="jday-h" data-act="jday" data-d="${d.n}" aria-expanded="${open}">
         <span class="jday-n">Hari ${d.n}</span>
-        <span><span class="jday-d">${fmtJ(d.date)}${isToday?" · hari ini":""}</span>
+        <span><span class="jday-d">${fmtJ(d.date)}</span>${tag}
           <span class="jday-s"><span class="num">${t}</span> kolam · <span class="num">${dn}</span> siap${late?` · <span class="num">${late}</span> lewat`:""}${over?` · <span class="num">${over}</span> tertunggak`:""}</span>
           <span class="jbar"><i class="jb-ok" style="width:${w(ok)}"></i><i class="jb-late" style="width:${w(late)}"></i><i class="jb-over" style="width:${w(over)}"></i></span></span>
         ${ICON.chev}</button>
@@ -1892,9 +1897,19 @@ function updateJadual(){
     <div class="jdays">${days.map(dayHtml).join("")}</div>
     ${extra.length?`<div class="jsec"><h2>Tiada dalam pelan</h2><p class="muted">Kolam ini tidak dihantar dalam ${fmtMonth(PLAN_BASE)}, jadi belum ada Hari untuknya.</p>
       <div class="tlist">${extra.map(x=>`<div class="jrow"><span class="trow-main"><span class="row-t">${esc(x.l.t)}</span><span class="row-s">Zon ${x.l.z} · ${esc(x.l.j)} · ${esc(x.l.k)}</span><span class="jdate">Sebenar ${x.act?fmtJ(x.act):"—"}</span></span></div>`).join("")}</div></div>`:""}
-    <p class="jnote">Pelan: ${plan.days} hari, disusun mengikut tarikh mula-mula Hantar dalam ${fmtMonth(PLAN_BASE)}. Hari 1 = hari pertama bukan Jumaat dalam bulan ini; hari Jumaat${PLAN_HOLIDAYS.length?" dan cuti":""} dilangkau.${spill?` Pelan bulan ini berakhir pada ${fmtJ(lastPl)} (bulan berikutnya).`:""} Tarikh sebenar = tarikh kolam mula-mula dihantar (Hantar) dalam rekod ${fmtMonth(m)}${live?", dikemas kini secara langsung":""}.</p>`;
+    <p class="jnote" id="jnote">Pelan: ${plan.days} hari, disusun mengikut tarikh mula-mula Hantar dalam ${fmtMonth(PLAN_BASE)}. Hari 1 = hari pertama bukan Jumaat dalam bulan ini; hari Jumaat${PLAN_HOLIDAYS.length?" dan cuti":""} dilangkau.${spill?` Pelan bulan ini berakhir pada ${fmtJ(lastPl)} (bulan berikutnya).`:""} Tarikh sebenar = tarikh kolam mula-mula dihantar (Hantar) dalam rekod ${fmtMonth(m)}${live?", dikemas kini secara langsung":""}.</p>`;
+  jScrollToFocus();
 }
 
+function jScrollToFocus(){
+  if(state.jScroll!==state.jMonth) return;
+  const f=document.querySelector("#jbody .jday.today"); if(!f) return;
+  // look the day up again when scrolling: a live update may have redrawn the list in between
+  // the header goes near the top of the screen (below the sandbox bar, if shown), since an open day can be taller than the screen
+  state.jScroll=null; setTimeout(()=>{ const el=document.querySelector("#jbody .jday.today"); if(!el) return;
+    const bar=document.getElementById("sbx"), off=12+(bar&&!bar.hidden?bar.offsetHeight:0);
+    window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-off),behavior:"smooth"}); },60);
+}
 function renderListShell(){
   scr().innerHTML=`
     <button class="back" data-go="zones">${ICON.back} Zon</button>
