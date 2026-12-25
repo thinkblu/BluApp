@@ -1,0 +1,6 @@
+# Files in this folder that should not be published as part of the web page
+.git
+.wrangler
+.assetsignore
+wrangler.jsonc
+README.md

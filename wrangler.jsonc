@@ -1,0 +1,11 @@
+// Cloudflare settings for this Worker (static page, no server code).
+// Added on the sandbox-jadual branch so branch previews (`npx wrangler preview`) can run.
+{
+  "name": "bluapp",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "."
+  },
+  // Required by `wrangler preview`; empty because previews need no extra settings
+  "previews": {}
+}
