@@ -199,6 +199,14 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .export-ic{width:44px;height:44px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
 .export-ic svg{width:24px;height:24px}
 .export-t{font-weight:700;font-size:1.2rem;line-height:1.2}
+/* Collapsible cards on the main page: tap the icon or title; closed cards show only their header */
+.export .export-ic,.export .export-t{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.export .export-t{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.export .export-t::after{content:"";flex:none;width:20px;height:20px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(90deg);transition:transform .15s}
+.export.collapsed .export-t::after{transform:none}
+.export.collapsed>:not(.export-ic):not(.export-t){display:none!important}
+.export.collapsed{padding-top:12px;padding-bottom:12px}
+.export .export-t:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 .export-s{grid-column:1/-1;margin-top:8px;color:var(--muted);font-size:.88rem}
 .export-left{display:block;color:var(--warn);font-weight:600;margin-top:2px}
 .export-left .num{color:var(--warn)!important}
@@ -1705,11 +1713,31 @@ function renderZones(){
       </button>`).join("")}
     </div>
     <section class="todo" id="todo"></section>
-    ${state.isAdmin?`<section class="export"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>`:""}
+    ${state.isAdmin?`<section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>`:""}
     <section class="export" id="export" hidden></section>
     <section class="export" id="sublist" hidden></section>`;
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
   updateZones();
+}
+// Main-page cards (Jadual Kerja, Laporan LK-1e, Senarai Kolam Siap) start closed; this device remembers which are open
+state.cardsOpen=(()=>{ try{ return JSON.parse(localStorage.getItem("fkk-cards")||"{}")||{}; }catch{ return {}; } })();
+function syncCards(){
+  document.querySelectorAll("#screen section.export[id]").forEach(sec=>{
+    const open=!!state.cardsOpen[sec.id]; sec.classList.toggle("collapsed",!open);
+    const t=sec.querySelector(".export-t");
+    if(t){ t.setAttribute("role","button"); t.tabIndex=0; t.setAttribute("aria-expanded",String(open)); }
+  });
+}
+function toggleCard(sec){
+  if(!sec?.id) return;
+  state.cardsOpen[sec.id]=!state.cardsOpen[sec.id];
+  try{ localStorage.setItem("fkk-cards",JSON.stringify(state.cardsOpen)); }catch{}
+  syncCards();
+}
+{ // the LK-1e and Senarai cards also redraw on their own (date pickers, progress); keep the header state after each redraw
+  const re=renderExport, rs=renderSubList;
+  renderExport=function(){ const r=re.apply(this,arguments); syncCards(); return r; };
+  renderSubList=function(){ const r=rs.apply(this,arguments); syncCards(); return r; };
 }
 function updateZones(){
   const zd=document.getElementById("zdate"); if(zd) zd.textContent=`Rekod bulan ${fmtMonth(state.month)}`;
@@ -1725,6 +1753,7 @@ function updateZones(){
   renderTodo();
   renderExport();
   renderSubList();
+  syncCards();
 }
 // "Perlu tindakan": rejected photos for everyone, the review queue for admins
 function renderTodo(){
@@ -2091,7 +2120,9 @@ function renderViewer(){
 }
 
 /* ---------- events ---------- */
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("#screen .export .export-t")){ e.preventDefault(); toggleCard(e.target.closest(".export")); } });
 document.addEventListener("click",e=>{
+  const xh=e.target.closest("#screen .export .export-ic, #screen .export .export-t"); if(xh){ toggleCard(xh.closest(".export")); return; }
   const t=e.target.closest("[data-zone],[data-go],[data-loc],[data-filter],[data-view],[data-act],[data-auth],[data-admin],[data-reason],[data-xr],[data-tdel],[data-tdelyes],[data-tdelno]"); if(!t) return;
   const aa=t.dataset.act;
   if(aa==="jprev"||aa==="jnext"){ const nx=shiftMonth(state.jMonth,aa==="jprev"?-1:1); if(nx<JADUAL_FIRST||nx>shiftMonth(thisMonth(),12)) return; state.jMonth=nx; renderJadual(); return; }
