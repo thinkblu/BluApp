@@ -394,8 +394,48 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.8rem}
 .toast.err{background:var(--danger);color:#fff}
+
+/* Sandbox (test copy): red bar at the top; every write to Supabase is blocked in the script */
+.sbx{position:sticky;top:0;z-index:60;background:#b3261e;color:#fff;text-align:center;font:700 .92rem/1.3 var(--f-body);padding:8px 12px;letter-spacing:.02em}
+.sbx small{display:block;font-weight:500;opacity:.92}
+/* Jadual kerja: planned (from the base month) vs actual (first Hantar date) */
+.jhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.jstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.jstat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.jstat b{display:block;font:700 1.45rem/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
+.jstat span{color:var(--muted);font-size:.8rem}
+.jstat.ok b{color:var(--ok)} .jstat.late b{color:var(--warn)} .jstat.over b{color:var(--danger)}
+@media (max-width:480px){.jstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jlegend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jdays{display:flex;flex-direction:column;gap:8px}
+.jday{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.jday.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.jday-h{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 14px;color:inherit}
+.jday-n{font:700 1.15rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.03em;color:var(--accent);min-width:3.4em}
+.jday-d{font-weight:600}
+.jday-s{display:block;color:var(--muted);font-size:.84rem;margin-top:2px}
+.jday-s .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.jday-h .chev{width:18px;height:18px;color:var(--muted);transition:transform .15s}
+.jday.open .jday-h .chev{transform:rotate(90deg)}
+.jbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--sunken);margin-top:7px}
+.jbar i{display:block;height:100%}
+.jbar .jb-ok{background:var(--ok)} .jbar .jb-late{background:var(--warn)} .jbar .jb-over{background:var(--danger)}
+.jlist{border-top:1px solid var(--line)}
+.jrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;color:inherit}
+.jrow:last-child{border-bottom:0}
+button.jrow:hover{background:var(--sunken)}
+.jdate{font:500 .8rem/1.4 var(--f-mono);color:var(--muted);margin-top:3px}
+.j-ok{background:var(--ok-soft);color:var(--ok)}
+.j-late{background:var(--warn-soft);color:var(--warn)}
+.j-over{background:color-mix(in srgb,var(--danger) 14%,var(--surface));color:var(--danger)}
+.j-today{background:var(--accent-soft);color:var(--accent)}
+.j-wait{background:var(--sunken);color:var(--muted)}
+.jsec{margin-top:18px}
+.jsec h2{font:700 1.2rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px}
+.jnote{color:var(--muted);font-size:.82rem;margin-top:16px;line-height:1.45}
 </style>
 
+<div id="sbx" class="sbx" hidden>MOD SANDBOX · UJIAN<small>Data sebenar dibaca sahaja. Hantar, muat naik, padam dan tindakan admin disekat.</small></div>
 <div class="wrap">
   <div class="topbrand" id="topbrand" hidden><img id="topbrand-img" alt="BLU"></div>
   <header class="top">
@@ -623,19 +663,42 @@ const ICON = {
   xls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 12l5 6M14 12l-5 6"/></svg>',
   nav:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 
 const state = { screen:"zones", zone:null, locId:null, month:thisMonth(), reports:{}, reviews:{}, reviewErr:false, loaded:false,
   q:"", filter:"all", busy:{}, viewing:null };
 /* ---------- Supabase backend ---------- */
+// SANDBOX = a test copy: an address containing "sandbox" (e.g. the sandbox-jadual preview), a local file,
+// or ?sandbox in the address. It reads the live data, but every write to Supabase is blocked below,
+// so testing never changes real records. On the live address this stays false and changes nothing.
+const SANDBOX=/sandbox/i.test(location.hostname)||location.protocol==="file:"||new URLSearchParams(location.search).has("sandbox");
+let sandboxHit=0; // when a write was last blocked, so the toast can say so instead of the normal message
+function sandboxGuard(c){
+  const res={data:null,error:{message:"Mod sandbox: perubahan tidak disimpan.",code:"SANDBOX"}};
+  // Stands in for any blocked call: chainable (.eq(), .select()…) and resolves to an error when awaited
+  const blocked=()=>{ sandboxHit=Date.now();
+    const p=new Proxy(function(){},{get:(t,k)=>k==="then"?(ok,no)=>Promise.resolve(res).then(ok,no):k==="catch"?f=>Promise.resolve(res):k==="finally"?f=>Promise.resolve(res).finally(f):()=>p,apply:()=>p});
+    return p; };
+  const from=c.from.bind(c);
+  c.from=t=>{ const q=from(t); for(const k of ["insert","upsert","update","delete"]) q[k]=blocked; return q; };
+  const READ_RPC=["storage_usage"]; // the only read-only database function the app calls
+  const rpc0=c.rpc.bind(c);
+  c.rpc=(fn,args,opts)=>READ_RPC.includes(fn)?rpc0(fn,args,opts):blocked();
+  const sfrom=c.storage.from.bind(c.storage);
+  c.storage.from=b=>{ const st=sfrom(b); for(const k of ["upload","update","uploadOrUpdate","uploadToSignedUrl","createSignedUploadUrl","remove","move","copy"]) if(st[k]) st[k]=blocked; return st; };
+  for(const k of ["updateUser","signUp"]) c.auth[k]=async()=>{ sandboxHit=Date.now(); return res; };
+  return c;
+}
+if(SANDBOX){ const b=document.getElementById("sbx"); if(b) b.hidden=false; document.title="[SANDBOX] "+document.title; }
 const SB_URL="https://uarnmgarflkcvoyxwqnh.supabase.co";
 const SB_KEY="sb_publishable_K56YayB_Ti7AMaEUlw_PGg_Jciljyv9";   // publishable key: safe in a web page
 const EMAIL_DOMAIN="kolam.brightmark.com.my";                      // usernames sign in as <username>@this domain
 const BUCKET="photos", FREE_BYTES=1073741824;                      // Supabase free plan: 1 GB of file storage
 const emailOf=u=>`${u}@${EMAIL_DOMAIN}`;
 let sb=null;
-try{ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"fkk-auth"}}); }catch(e){ sb=null; }
+try{ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"fkk-auth"}}); if(SANDBOX) sandboxGuard(sb); }catch(e){ sb=null; }
 let db=sb, user=null, uid=null, unsub=null, ready=false;
 async function rpc(fn,args){ const {data,error}=await sb.rpc(fn,args||{}); if(error) throw error; return data; }
 // Supabase returns at most 1000 rows per request, so read in pages until all rows are in.
@@ -792,7 +855,7 @@ const reviewErrMsg=e=>/photo_reviews|42P01|PGRST20/i.test(`${e?.code||""} ${e?.m
 function pill(st){return `<span class="pill p-${st}">${STATUS_LABEL[st]}</span>`}
 function dots(locId){let h=`<span class="dots" aria-hidden="true">`;for(const [t,s] of slotsOf(locId)){const x=check(locId,t,s).st;h+=`<i class="${x==="none"?"":x}"></i>`}return h+"</span>"}
 let toastT;
-function toast(msg,err){const el=document.getElementById("toast");el.textContent=msg;el.className="toast"+(err?" err":"");el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,err?5200:2600)}
+function toast(msg,err){if(SANDBOX&&Date.now()-sandboxHit<4000){msg="Mod sandbox: tiada perubahan disimpan ke pangkalan data.";err=true;}const el=document.getElementById("toast");el.textContent=msg;el.className="toast"+(err?" err":"");el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,err?5200:2600)}
 const editable = r => !!(sb && state.me);
 
 /* ---------- data ---------- */
@@ -1580,12 +1643,14 @@ document.addEventListener("submit",e=>{
 const scr=()=>document.getElementById("screen");
 function go(screen,opts={}){
   if(screen==="admin" && !state.isAdmin && !state.isOwner) screen=state.me?"zones":"auth";
+  if(screen==="jadual" && !state.isAdmin) screen=state.me?"zones":"auth";
+  if(screen==="jadual" && !state.jMonth) state.jMonth=state.month;
   if(!["auth","admin"].includes(screen) && !state.me) screen="auth";
   if(state.me?.mustChange && screen!=="admin") { screen="pwchange"; opts={...opts,forced:true}; }
   if(screen==="admin"){ state.adminEdit=null; state.adminDel=null; subscribeUsers(); setTimeout(()=>{ if(db) loadAdminMonth(); loadStorage(); },0); }
   Object.assign(state,{screen},opts); state.sendConfirm=false; state.delAsk=null;
   closeViewer();
-  document.getElementById("datebox").hidden = ["auth","admin","pwchange"].includes(screen);
+  document.getElementById("datebox").hidden = ["auth","admin","pwchange","jadual"].includes(screen);
   document.getElementById("topbrand").hidden = !["auth","zones"].includes(screen);
   if(screen==="auth") renderAuth();
   if(screen==="pwchange") renderPwChange();
@@ -1593,6 +1658,7 @@ function go(screen,opts={}){
   if(screen==="zones") renderZones();
   if(screen==="list") renderListShell();
   if(screen==="loc") renderLoc();
+  if(screen==="jadual") renderJadual();
   window.scrollTo(0,0);
 }
 function refresh(){
@@ -1601,6 +1667,7 @@ function refresh(){
   if(state.screen==="zones"){ if(state.rplan&&!state.rplan.loading&&!state.export) state.rplan=null; updateZones(); }
   if(state.screen==="list") updateList();
   if(state.screen==="loc") renderLoc();
+  if(state.screen==="jadual") updateJadual();
   if(state.viewing) renderViewer();
 }
 function renderBanner(){
@@ -1635,6 +1702,7 @@ function renderZones(){
       </button>`).join("")}
     </div>
     <section class="todo" id="todo"></section>
+    ${state.isAdmin?`<section class="export"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>`:""}
     <section class="export" id="export" hidden></section>
     <section class="export" id="sublist" hidden></section>`;
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
@@ -1676,6 +1744,122 @@ function renderTodo(){
       :`<div class="okline">✓ Semua foto yang dimuat naik sudah disemak.</div>`;
   }
   el.innerHTML=html;
+}
+
+/* ---------- Jadual kerja (schedule): planned vs actual ----------
+   Base plan: the first Hantar date of each kolam in PLAN_BASE (November 2026) sets its Day. Every date that
+   has kolam is one Day (Hari 1, 2, 3… in date order, Fridays included). That gives the same 24 days as the
+   November list.
+   Planned date in any month: Hari 1 = the first day of the month that is not a Friday (or a date in
+   PLAN_HOLIDAYS), then the next such day for each Day after it.
+   Actual date: the first Hantar date of that kolam in that month (the same date as Senarai Kolam Siap).
+   Everything is worked out here from data the app already has; nothing is written to the database. */
+const PLAN_BASE="2026-11";
+const PLAN_HOLIDAYS=[]; // "YYYY-MM-DD" dates to skip as well as Fridays, e.g. "2027-02-06"
+const JADUAL_FIRST="2026-10";
+const HARI3=["Ahd","Isn","Sel","Rab","Kha","Jum","Sab"];
+state.jMonth=null; state.jOpen={}; state.jData={};
+const dayOfIso=iso=>{ if(!iso) return null; const d=new Date(iso); return isNaN(d)?null:ymd(d); };
+const fmtJ=s=>{ const [y,m,d]=s.split("-").map(Number), x=new Date(y,m-1,d); return `${HARI3[x.getDay()]} ${d} ${BLN3[m-1]}`; };
+const dayDiff=(a,b)=>{ const [y1,m1,d1]=a.split("-").map(Number), [y2,m2,d2]=b.split("-").map(Number); return Math.round((Date.UTC(y1,m1-1,d1)-Date.UTC(y2,m2-1,d2))/864e5); };
+function planFrom(reports){ // locId -> Day number, from the base month's first Hantar dates
+  const at={}; for(const l of LOCS){ const d=dayOfIso(firstSentAt(reports[l.id])); if(d) at[l.id]=d; }
+  const dates=[...new Set(Object.values(at))].sort(), num=Object.fromEntries(dates.map((d,i)=>[d,i+1]));
+  const day={}; for(const id in at) day[id]=num[at[id]];
+  return {days:dates.length,day};
+}
+function planDates(month,n){ // Hari 1..n in this month, skipping Fridays and PLAN_HOLIDAYS (may run into the next month)
+  const [y,mo]=month.split("-").map(Number), d=new Date(y,mo-1,1), out=[];
+  while(out.length<n&&out.length<400){ if(d.getDay()!==5&&!PLAN_HOLIDAYS.includes(ymd(d))) out.push(ymd(d)); d.setDate(d.getDate()+1); }
+  return out;
+}
+function jReports(m){ // reports of month m: live for the month in the picker, otherwise loaded and kept for 2 minutes
+  if(m===state.month) return state.loaded?{reports:state.reports}:{loading:true};
+  const c=state.jData[m];
+  if(c&&(c.reports||c.err)&&Date.now()-c.at<120000) return c;
+  if(!c||!c.loading){
+    state.jData[m]={...(c||{}),loading:true};
+    loadMonthReports(m).then(r=>{ state.jData[m]={reports:r,at:Date.now()}; },()=>{ state.jData[m]={err:true,at:Date.now()}; })
+      .finally(()=>{ if(state.screen==="jadual") updateJadual(); });
+  }
+  return c&&c.reports?c:{loading:true};
+}
+const isJOpen=(m,n)=>{ const v=state.jOpen[`${m}|${n}`]; return v===undefined?jTodayDay(m)===n:v; };
+let jTodayCache={};
+const jTodayDay=m=>jTodayCache[m]??null;
+function jadualRows(month,plan,reports){
+  const dates=planDates(month,plan.days), today=ymd(new Date());
+  const days=dates.map((d,i)=>({n:i+1,date:d,items:[]}));
+  const extra=[];
+  for(const l of LOCS){
+    const act=dayOfIso(firstSentAt(reports[l.id])), n=plan.day[l.id];
+    if(!n){ extra.push({l,act}); continue; }
+    const pl=dates[n-1], v=act?dayDiff(act,pl):null;
+    const st=act?(v>0?"late":"ok"):pl<today?"over":pl===today?"today":"wait";
+    days[n-1].items.push({l,pl,act,v,st});
+  }
+  for(const d of days) d.items.sort((a,b)=>(a.act?0:1)-(b.act?0:1)||(a.act||"").localeCompare(b.act||"")||a.l.z.localeCompare(b.l.z)||a.l.n.localeCompare(b.l.n));
+  jTodayCache[month]=(days.find(d=>d.date===today)||{}).n??null;
+  return {days,extra,today};
+}
+const J_LABEL={ok:"Ikut jadual",late:"Lewat",over:"Tertunggak",today:"Hari ini",wait:"Belum tiba"};
+function jPill(x){
+  if(x.st==="ok") return `<span class="pill j-ok">${x.v<0?`Awal ${-x.v} hari`:"Ikut jadual"}</span>`;
+  if(x.st==="late") return `<span class="pill j-late">Lewat ${x.v} hari</span>`;
+  if(x.st==="over") return `<span class="pill j-over">Tertunggak ${dayDiff(ymd(new Date()),x.pl)} hari</span>`;
+  return `<span class="pill j-${x.st}">${J_LABEL[x.st]}</span>`;
+}
+function renderJadual(){
+  const m=state.jMonth;
+  scr().innerHTML=`
+    <button class="back" data-go="zones">${ICON.back} Zon</button>
+    <h1>Jadual kerja</h1>
+    <div class="jhead"><p class="lede" style="margin:0">Dirancang berbanding sebenar (tarikh mula-mula Hantar)</p>
+      <div class="mstep" role="group" aria-label="Bulan jadual"><button data-act="jprev" aria-label="Bulan sebelumnya" ${m<=JADUAL_FIRST?"disabled":""}>${ICON.back}</button><output>${fmtMonth(m)}</output><button data-act="jnext" aria-label="Bulan seterusnya" ${m>=shiftMonth(thisMonth(),12)?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div></div>
+    <div id="jbody"></div>`;
+  updateJadual();
+}
+function updateJadual(){
+  const el=document.getElementById("jbody"); if(!el) return;
+  const m=state.jMonth, base=jReports(PLAN_BASE), cur=jReports(m);
+  if(base.err||cur.err){ el.innerHTML=`<div class="banner"><b>Rekod tidak dapat dimuatkan.</b> Semak sambungan, kemudian buka semula jadual.</div>`; return; }
+  if(!base.reports||!cur.reports){ el.innerHTML=`<p class="muted">Memuatkan rekod…</p>`; return; }
+  const plan=planFrom(base.reports);
+  if(!plan.days){ el.innerHTML=`<div class="banner"><b>Tiada pelan.</b> Belum ada kolam yang dihantar dalam ${fmtMonth(PLAN_BASE)}.</div>`; return; }
+  const {days,extra}=jadualRows(m,plan,cur.reports);
+  const all=days.flatMap(d=>d.items), cnt=k=>all.filter(x=>x.st===k).length;
+  const done=all.filter(x=>x.act).length, live=m===state.month;
+  const lastPl=days[days.length-1].date, spill=lastPl.slice(0,7)!==m;
+  const row=x=>{
+    const inner=`<span class="trow-main"><span class="row-t">${esc(x.l.t)}</span><span class="row-s">Zon ${x.l.z} · ${esc(x.l.j)} · ${esc(x.l.k)}</span>
+        <span class="jdate">Dirancang ${fmtJ(x.pl)} · Sebenar ${x.act?fmtJ(x.act):"—"}</span></span>${jPill(x)}`;
+    return live?`<button class="jrow" data-loc="${x.l.id}" data-z="${x.l.z}">${inner}</button>`:`<div class="jrow">${inner}</div>`;
+  };
+  const dayHtml=d=>{
+    const t=d.items.length, ok=d.items.filter(x=>x.st==="ok").length, late=d.items.filter(x=>x.st==="late").length, over=d.items.filter(x=>x.st==="over").length;
+    const dn=ok+late, w=k=>`${t?k/t*100:0}%`, open=isJOpen(m,d.n), isToday=jTodayDay(m)===d.n;
+    return `<div class="jday${open?" open":""}${isToday?" today":""}">
+      <button class="jday-h" data-act="jday" data-d="${d.n}" aria-expanded="${open}">
+        <span class="jday-n">Hari ${d.n}</span>
+        <span><span class="jday-d">${fmtJ(d.date)}${isToday?" · hari ini":""}</span>
+          <span class="jday-s"><span class="num">${t}</span> kolam · <span class="num">${dn}</span> siap${late?` · <span class="num">${late}</span> lewat`:""}${over?` · <span class="num">${over}</span> tertunggak`:""}</span>
+          <span class="jbar"><i class="jb-ok" style="width:${w(ok)}"></i><i class="jb-late" style="width:${w(late)}"></i><i class="jb-over" style="width:${w(over)}"></i></span></span>
+        ${ICON.chev}</button>
+      ${open?`<div class="jlist">${t?d.items.map(row).join(""):`<div class="jrow"><span class="muted">Tiada kolam.</span></div>`}</div>`:""}
+    </div>`;
+  };
+  el.innerHTML=`
+    <div class="jstats">
+      <div class="jstat"><b>${all.length}</b><span>kolam dalam pelan</span></div>
+      <div class="jstat ok"><b>${done}</b><span>sudah dihantar</span></div>
+      <div class="jstat late"><b>${cnt("late")}</b><span>dihantar lewat</span></div>
+      <div class="jstat over"><b>${cnt("over")}</b><span>tertunggak</span></div>
+    </div>
+    <div class="jlegend">${["ok","late","over","today","wait"].map(k=>`<span class="pill j-${k}">${J_LABEL[k]}</span>`).join("")}</div>
+    <div class="jdays">${days.map(dayHtml).join("")}</div>
+    ${extra.length?`<div class="jsec"><h2>Tiada dalam pelan</h2><p class="muted">Kolam ini tidak dihantar dalam ${fmtMonth(PLAN_BASE)}, jadi belum ada Hari untuknya.</p>
+      <div class="tlist">${extra.map(x=>`<div class="jrow"><span class="trow-main"><span class="row-t">${esc(x.l.t)}</span><span class="row-s">Zon ${x.l.z} · ${esc(x.l.j)} · ${esc(x.l.k)}</span><span class="jdate">Sebenar ${x.act?fmtJ(x.act):"—"}</span></span></div>`).join("")}</div></div>`:""}
+    <p class="jnote">Pelan: ${plan.days} hari, disusun mengikut tarikh mula-mula Hantar dalam ${fmtMonth(PLAN_BASE)}. Hari 1 = hari pertama bukan Jumaat dalam bulan ini; hari Jumaat${PLAN_HOLIDAYS.length?" dan cuti":""} dilangkau.${spill?` Pelan bulan ini berakhir pada ${fmtJ(lastPl)} (bulan berikutnya).`:""} Tarikh sebenar = tarikh kolam mula-mula dihantar (Hantar) dalam rekod ${fmtMonth(m)}${live?", dikemas kini secara langsung":""}.</p>`;
 }
 
 function renderListShell(){
@@ -1907,6 +2091,8 @@ function renderViewer(){
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-zone],[data-go],[data-loc],[data-filter],[data-view],[data-act],[data-auth],[data-admin],[data-reason],[data-xr],[data-tdel],[data-tdelyes],[data-tdelno]"); if(!t) return;
   const aa=t.dataset.act;
+  if(aa==="jprev"||aa==="jnext"){ const nx=shiftMonth(state.jMonth,aa==="jprev"?-1:1); if(nx<JADUAL_FIRST||nx>shiftMonth(thisMonth(),12)) return; state.jMonth=nx; renderJadual(); return; }
+  if(aa==="jday"){ const k=`${state.jMonth}|${t.dataset.d}`; state.jOpen[k]=!isJOpen(state.jMonth,+t.dataset.d); updateJadual(); return; }
   if(aa==="azip"){ downloadMonthZip(); return; }
   if(aa==="adel"){ state.adminDel={ok:false}; renderAdmin(); return; }
   if(aa==="adelno"){ state.adminDel=null; renderAdmin(); return; }
