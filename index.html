@@ -1719,8 +1719,9 @@ function renderZones(){
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
   updateZones();
 }
-// Main-page cards (Jadual Kerja, Laporan LK-1e, Senarai Kolam Siap) start closed; this device remembers which are open
-state.cardsOpen=(()=>{ try{ return JSON.parse(localStorage.getItem("fkk-cards")||"{}")||{}; }catch{ return {}; } })();
+// Main-page cards (Jadual Kerja, Laporan LK-1e, Senarai Kolam Siap) start closed and work as an accordion:
+// at most one is open, and opening one closes the other. This device remembers which one was left open.
+state.cardsOpen=(()=>{ try{ const o=JSON.parse(localStorage.getItem("fkk-cards")||"{}")||{}, k=Object.keys(o).find(x=>o[x]); return k?{[k]:true}:{}; }catch{ return {}; } })();
 function syncCards(){
   document.querySelectorAll("#screen section.export[id]").forEach(sec=>{
     const open=!!state.cardsOpen[sec.id]; sec.classList.toggle("collapsed",!open);
@@ -1730,7 +1731,7 @@ function syncCards(){
 }
 function toggleCard(sec){
   if(!sec?.id) return;
-  state.cardsOpen[sec.id]=!state.cardsOpen[sec.id];
+  state.cardsOpen=state.cardsOpen[sec.id]?{}:{[sec.id]:true}; // open this one alone, or close it
   try{ localStorage.setItem("fkk-cards",JSON.stringify(state.cardsOpen)); }catch{}
   syncCards();
 }
