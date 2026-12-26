@@ -1783,6 +1783,7 @@ function toggleCard(sec){
   renderSubList=function(){ const r=rs.apply(this,arguments); syncCards(); return r; };
 }
 function updateZones(){
+  if(state.loaded) jBase(state.month); // load the plan early, so the zone lists open in Jadual order
   const zd=document.getElementById("zdate"); if(zd) zd.textContent=`Rekod bulan ${fmtMonth(state.month)}`;
   for(const z of ["A","B"]){
     const s=zoneStats(z), m=document.getElementById("zm-"+z), b=document.getElementById("zb-"+z); if(!m) continue;
@@ -1869,7 +1870,7 @@ function jReports(m){ // reports of month m: live for the month in the picker, o
   if(!c||!c.loading){
     state.jData[m]={...(c||{}),loading:true};
     loadMonthReports(m).then(r=>{ state.jData[m]={reports:r,at:Date.now()}; },()=>{ state.jData[m]={err:true,at:Date.now()}; })
-      .finally(()=>{ if(state.screen==="jadual") updateJadual(); });
+      .finally(()=>{ if(state.screen==="jadual") updateJadual(); else if(state.screen==="list") updateList(); });
   }
   return c&&c.reports?c:{loading:true};
 }
@@ -1891,6 +1892,17 @@ function jadualRows(month,plan,reports){
   for(const d of days) d.items.sort((a,b)=>(a.act?0:1)-(b.act?0:1)||(a.act||"").localeCompare(b.act||"")||a.l.z.localeCompare(b.l.z)||a.l.n.localeCompare(b.l.n));
   const f=days.find(d=>d.date>=today); jTodayCache[month]=f?{n:f.n,today:f.date===today}:null;
   return {days,extra,today};
+}
+// The Zon A and Zon B lists follow the Jadual of the month in the picker: Hari 1 first, and inside a Hari the same
+// order as on the Jadual page. Kolam without a Hari come last. Until the base month has loaded (or if it cannot be
+// loaded), the order of LOCS is used.
+function jadualOrder(locs){
+  const m=state.month, base=jBase(m), cur=jReports(m);
+  if(!base.reports||!cur.reports) return locs;
+  const plan=planFrom(base.reports); if(!plan.days) return locs;
+  const {days,extra}=jadualRows(m,plan,cur.reports), pos={};
+  [...days.flatMap(d=>d.items),...extra].forEach((x,i)=>{ pos[x.l.id]=i; });
+  return [...locs].sort((a,b)=>pos[a.id]-pos[b.id]);
 }
 const J_LABEL={ok:"Ikut jadual",late:"Lewat",over:"Tertunggak",today:"Hari ini",wait:"Belum tiba"};
 function jPill(x){
@@ -1979,7 +1991,7 @@ function renderListShell(){
 }
 function updateList(){
   const ld=document.getElementById("ldate"); if(ld) ld.textContent=`Rekod bulan ${fmtMonth(state.month)}`;
-  const locs=LOCS.filter(l=>l.z===state.zone);
+  const locs=jadualOrder(LOCS.filter(l=>l.z===state.zone));
   const info=Object.fromEntries(locs.map(l=>[l.id,{s:status(l.id),c:tally(l.id)}]));
   const match=(k,x)=>k==="all"||(k==="pend"?x.c.pend>0:k==="prog"?["prog","check","unsent"].includes(x.s):x.s===k);
   const chips=[["all","Semua"],["fix","Ditolak"],["pend","Belum disemak"],["unsent","Belum dihantar"],["none","Belum mula"],["prog","Dalam proses"],["ready","Lengkap"],...(state.isAdmin?[["done","Laporan dicipta"]]:[])];
