@@ -1753,6 +1753,7 @@ function zoneStats(z){
 function renderZones(){
   scr().innerHTML=`
     <div class="whoami">Log masuk sebagai <b id="me-name"></b><span class="links">${state.isAdmin?`<button class="linkbtn" data-go="admin">Admin</button>`:""}<button class="linkbtn" data-go="pwchange">Tukar kata laluan</button><button class="linkbtn" data-act="logout">Log keluar</button></span></div>
+    <section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>
     <h1>Pilih zon</h1>
     <p class="lede" id="zdate"></p>
     <div class="zones">${["A","B"].map(z=>`
@@ -1765,7 +1766,6 @@ function renderZones(){
       </button>`).join("")}
     </div>
     <section class="todo" id="todo"></section>
-    <section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>
     <section class="export" id="export" hidden></section>
     <section class="export" id="sublist" hidden></section>
     <a class="mlink" id="manual" href="${MANUAL_URL}" target="_blank" rel="noopener"><span class="export-ic">${ICON.book}</span><b>Manual Pengguna</b>${ICON.chev}</a>`;
