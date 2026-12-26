@@ -397,6 +397,7 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .viewer-act.confirm{flex-wrap:wrap}
 
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.foot-v{display:block;margin-top:4px;font-weight:600}.foot-v[hidden]{display:none}
 .foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.8rem}
 .toast.err{background:var(--danger);color:#fff}
 
@@ -466,7 +467,7 @@ button.jrow:hover{background:var(--sunken)}
   </header>
   <div id="banner"></div>
   <main id="screen"></main>
-  <footer class="foot">Powered by Blu. All rights reserved</footer>
+  <footer class="foot">Powered by Blu. All rights reserved<span class="foot-v" id="appver" hidden></span></footer>
 </div>
 <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-label="Foto"></div>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -707,6 +708,8 @@ function sandboxGuard(c){
   return c;
 }
 if(SANDBOX){ const b=document.getElementById("sbx"); if(b) b.hidden=false; document.title="[SANDBOX] "+document.title; }
+// Version shown at the very bottom of the main page. Raise it by one (V2, V3, V4...) on every push to the live app (main).
+const APP_VERSION="V2";
 const SB_URL="https://uarnmgarflkcvoyxwqnh.supabase.co";
 const SB_KEY="sb_publishable_K56YayB_Ti7AMaEUlw_PGg_Jciljyv9";   // publishable key: safe in a web page
 const EMAIL_DOMAIN="kolam.brightmark.com.my";                      // usernames sign in as <username>@this domain
@@ -1700,6 +1703,7 @@ function go(screen,opts={}){
   closeViewer(true);
   document.getElementById("datebox").hidden = ["auth","admin","pwchange","jadual"].includes(screen);
   document.getElementById("topbrand").hidden = !["auth","zones"].includes(screen);
+  { const v=document.getElementById("appver"); v.textContent=APP_VERSION; v.hidden=screen!=="zones"; }
   if(screen==="auth") renderAuth();
   if(screen==="pwchange") renderPwChange();
   if(screen==="admin") renderAdmin();
