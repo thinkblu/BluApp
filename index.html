@@ -1818,14 +1818,24 @@ function renderTodo(){
 }
 
 /* ---------- Jadual kerja (schedule): planned vs actual ----------
-   Base plan: the first Hantar date of each kolam in PLAN_BASE (November 2026) sets its Day. Every date that
-   has kolam is one Day (Hari 1, 2, 3… in date order, Fridays included). That gives the same 24 days as the
-   November list.
+   Base plan: a month is planned from the month before it. The first Hantar date of each kolam in that base month
+   sets its Day: every date that has kolam is one Day (Hari 1, 2, 3… in date order, Fridays included). So November
+   plans December (24 days), December plans January (21 days), and so on. If the month before has no Hantar yet
+   (a month still ahead), the latest earlier month that has them is used. November 2026 is the first base.
    Planned date in any month: Hari 1 = the first day of the month that is not a Friday (or a date in
    PLAN_HOLIDAYS), then the next such day for each Day after it.
    Actual date: the first Hantar date of that kolam in that month (the same date as Senarai Kolam Siap).
    Everything is worked out here from data the app already has; nothing is written to the database. */
-const PLAN_BASE="2026-11";
+const PLAN_FIRST="2026-11";
+function jBase(m){ // {month, reports} of the base month that plans month m, or {loading}/{err} while it loads
+  const use=b=>{ const r=jReports(b); return r.reports?{month:b,reports:r.reports}:r; };
+  if(m<=PLAN_FIRST) return use(PLAN_FIRST);
+  for(let b=shiftMonth(m,-1), k=0; b>=PLAN_FIRST&&k<24; b=shiftMonth(b,-1), k++){
+    const r=jReports(b); if(!r.reports) return r;
+    if(LOCS.some(l=>firstSentAt(r.reports[l.id]))) return {month:b,reports:r.reports};
+  }
+  return use(PLAN_FIRST);
+}
 const PLAN_HOLIDAYS=[]; // "YYYY-MM-DD" dates to skip as well as Fridays, e.g. "2027-02-06"
 const JADUAL_FIRST="2026-10";
 const HARI=["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
@@ -1897,11 +1907,11 @@ function renderJadual(){
 }
 function updateJadual(){
   const el=document.getElementById("jbody"); if(!el) return;
-  const m=state.jMonth, base=jReports(PLAN_BASE), cur=jReports(m);
+  const m=state.jMonth, base=jBase(m), cur=jReports(m);
   if(base.err||cur.err){ el.innerHTML=`<div class="banner"><b>Rekod tidak dapat dimuatkan.</b> Semak sambungan, kemudian buka semula jadual.</div>`; return; }
   if(!base.reports||!cur.reports){ el.innerHTML=`<p class="muted">Memuatkan rekod…</p>`; return; }
   const plan=planFrom(base.reports);
-  if(!plan.days){ el.innerHTML=`<div class="banner"><b>Tiada pelan.</b> Belum ada kolam yang dihantar dalam ${fmtMonth(PLAN_BASE)}.</div>`; return; }
+  if(!plan.days){ el.innerHTML=`<div class="banner"><b>Tiada pelan.</b> Belum ada kolam yang dihantar dalam ${fmtMonth(base.month)}.</div>`; return; }
   const {days,extra}=jadualRows(m,plan,cur.reports);
   const all=days.flatMap(d=>d.items), cnt=k=>all.filter(x=>x.st===k).length;
   const done=all.filter(x=>x.act).length, live=m===state.month;
@@ -1938,9 +1948,9 @@ function updateJadual(){
     <div class="jlegend">${["ok","late","over","today","wait"].map(k=>`<span class="pill j-${k}">${J_LABEL[k]}</span>`).join("")}</div>
     ${jf!=="all"&&shown.length?`<p class="jshow">Menunjukkan ${shown.length} daripada ${days.length} hari: hanya hari yang ada kolam ${J_FLABEL[jf]}.</p>`:""}
     <div class="jdays">${shown.length?shown.map(dayHtml).join(""):`<p class="muted">Tiada kolam ${J_FLABEL[jf]} dalam ${fmtMonth(m)}.</p>`}</div>
-    ${extra.length&&jf==="all"?`<div class="jsec"><h2>Tiada dalam pelan</h2><p class="muted">Kolam ini tidak dihantar dalam ${fmtMonth(PLAN_BASE)}, jadi belum ada Hari untuknya.</p>
+    ${extra.length&&jf==="all"?`<div class="jsec"><h2>Tiada dalam pelan</h2><p class="muted">Kolam ini tidak dihantar dalam ${fmtMonth(base.month)}, jadi belum ada Hari untuknya.</p>
       <div class="tlist">${extra.map(x=>`<div class="jrow"><span class="trow-main"><span class="row-t">${esc(x.l.t)}</span><span class="row-s">Zon ${x.l.z} · ${esc(x.l.j)} · ${esc(x.l.k)}</span><span class="jdate">Sebenar ${x.act?fmtJ(x.act):"—"}</span></span></div>`).join("")}</div></div>`:""}
-    <p class="jnote" id="jnote">Pelan: ${plan.days} hari, disusun mengikut tarikh mula-mula Hantar dalam ${fmtMonth(PLAN_BASE)}. Hari 1 = hari pertama bukan Jumaat dalam bulan ini; hari Jumaat${PLAN_HOLIDAYS.length?" dan cuti":""} dilangkau.${spill?` Pelan bulan ini berakhir pada ${fmtJ(lastPl)} (bulan berikutnya).`:""} Tarikh sebenar = tarikh kolam mula-mula dihantar (Hantar) dalam rekod ${fmtMonth(m)}${live?", dikemas kini secara langsung":""}.</p>`;
+    <p class="jnote" id="jnote">Pelan: ${plan.days} hari, disusun mengikut tarikh mula-mula Hantar dalam ${fmtMonth(base.month)}. Hari 1 = hari pertama bukan Jumaat dalam bulan ini; hari Jumaat${PLAN_HOLIDAYS.length?" dan cuti":""} dilangkau.${spill?` Pelan bulan ini berakhir pada ${fmtJ(lastPl)} (bulan berikutnya).`:""} Tarikh sebenar = tarikh kolam mula-mula dihantar (Hantar) dalam rekod ${fmtMonth(m)}${live?", dikemas kini secara langsung":""}.</p>`;
   jScrollToFocus();
 }
 
