@@ -446,6 +446,7 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 /* Link to the user manual (PDF) on the main page; looks like a closed card */
 .mlink{margin-top:18px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 18px;color:inherit;text-decoration:none}
+button.mlink{width:100%;text-align:left}
 .mlink:hover{background:var(--sunken)}
 .mlink b{font-weight:700;font-size:1.2rem;line-height:1.2}
 .mlink svg.chev{width:20px;height:20px;color:var(--muted)}
@@ -1803,7 +1804,7 @@ function zoneStats(z){
 function renderZones(){
   scr().innerHTML=`
     <div class="whoami">Log masuk sebagai <b id="me-name"></b><span class="links">${state.isAdmin?`<button class="linkbtn" data-go="admin">Admin</button>`:""}<button class="linkbtn" data-go="pwchange">Tukar kata laluan</button><button class="linkbtn" data-act="logout">Log keluar</button></span></div>
-    <section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>
+    <button class="mlink" id="jadcard" data-go="jadual"><span class="export-ic">${ICON.cal}</span><b>Jadual Kerja</b>${ICON.chev}</button>
     <section class="export" id="workcard"><span class="export-ic">${ICON.cam}</span><span class="export-t">Kemaskini Foto Kerja</span><div class="workbody">
     <h1>Pilih zon</h1>
     <p class="lede" id="zdate"></p>
@@ -1824,10 +1825,10 @@ function renderZones(){
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
   updateZones();
 }
-// Main-page cards (Jadual Kerja, Kemaskini Foto Kerja, Peta Lokasi Kolam, Laporan LK-1e, Senarai Kolam Siap) work as an accordion:
+// Main-page cards (Kemaskini Foto Kerja, Peta Lokasi Kolam, Laporan LK-1e, Senarai Kolam Siap) work as an accordion:
 // at most one is open, and opening one closes the other. This device remembers which one was left open.
 // On a device with nothing remembered yet, Kemaskini Foto Kerja is open, so the daily work and any rejected photos are seen first.
-state.cardsOpen=(()=>{ try{ const o=JSON.parse(localStorage.getItem("fkk-cards")||'{"workcard":true}')||{}, k=Object.keys(o).find(x=>o[x]); return k?{[k]:true}:{}; }catch{ return {workcard:true}; } })();
+state.cardsOpen=(()=>{ try{ const o=JSON.parse(localStorage.getItem("fkk-cards")||'{"workcard":true}')||{}, k=Object.keys(o).find(x=>o[x]); if(k==="jadcard") return {workcard:true}; /* no longer opens in place: it goes straight to the jadual page */ return k?{[k]:true}:{}; }catch{ return {workcard:true}; } })();
 function syncCards(){
   document.querySelectorAll("#screen section.export[id]").forEach(sec=>{
     const open=!!state.cardsOpen[sec.id]; sec.classList.toggle("collapsed",!open);
