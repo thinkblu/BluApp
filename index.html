@@ -224,7 +224,16 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .export-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--sunken);overflow:hidden;margin-top:10px}
 .export-bar i{display:block;height:100%;background:var(--accent);transition:width .2s}
 
-/* Peta Kolam: map of every kolam. isolation keeps Leaflet's layers under the sticky header.
+/* Kemaskini Foto Kerja: zone picker, rejected photos and review queue inside one card */
+.workbody{grid-column:1/-1;min-width:0;margin-top:8px}
+.workbody h1{font-size:1.5rem;margin-top:4px}
+.workbody .lede{margin-bottom:12px}
+.workbody .zones{gap:10px}
+.workbody .zone{padding:14px;gap:14px}
+.workbody .zone-letter{width:54px;height:54px;font-size:2.2rem}
+.workbody .todo{margin-top:12px;padding:14px}
+
+/* Peta Lokasi Kolam: map of every kolam. isolation keeps Leaflet's layers under the sticky header.
    leaflet.css is added after this sheet, so rules that change its look start with #mapbox. */
 .mapform{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .mapform .search{margin:0}
@@ -1787,7 +1796,7 @@ function renderZones(){
   scr().innerHTML=`
     <div class="whoami">Log masuk sebagai <b id="me-name"></b><span class="links">${state.isAdmin?`<button class="linkbtn" data-go="admin">Admin</button>`:""}<button class="linkbtn" data-go="pwchange">Tukar kata laluan</button><button class="linkbtn" data-act="logout">Log keluar</button></span></div>
     <section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>
-    ${mapCardHtml()}
+    <section class="export" id="workcard"><span class="export-ic">${ICON.cam}</span><span class="export-t">Kemaskini Foto Kerja</span><div class="workbody">
     <h1>Pilih zon</h1>
     <p class="lede" id="zdate"></p>
     <div class="zones">${["A","B"].map(z=>`
@@ -1799,16 +1808,18 @@ function renderZones(){
         ${ICON.chev}
       </button>`).join("")}
     </div>
-    <section class="todo" id="todo"></section>
+    <section class="todo" id="todo"></section></div></section>
+    ${mapCardHtml()}
     <section class="export" id="export" hidden></section>
     <section class="export" id="sublist" hidden></section>
     <a class="mlink" id="manual" href="${MANUAL_URL}" target="_blank" rel="noopener"><span class="export-ic">${ICON.book}</span><b>Manual Pengguna</b>${ICON.chev}</a>`;
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
   updateZones();
 }
-// Main-page cards (Jadual Kerja, Peta Kolam, Laporan LK-1e, Senarai Kolam Siap) start closed and work as an accordion:
+// Main-page cards (Jadual Kerja, Kemaskini Foto Kerja, Peta Lokasi Kolam, Laporan LK-1e, Senarai Kolam Siap) work as an accordion:
 // at most one is open, and opening one closes the other. This device remembers which one was left open.
-state.cardsOpen=(()=>{ try{ const o=JSON.parse(localStorage.getItem("fkk-cards")||"{}")||{}, k=Object.keys(o).find(x=>o[x]); return k?{[k]:true}:{}; }catch{ return {}; } })();
+// On a device with nothing remembered yet, Kemaskini Foto Kerja is open, so the daily work and any rejected photos are seen first.
+state.cardsOpen=(()=>{ try{ const o=JSON.parse(localStorage.getItem("fkk-cards")||'{"workcard":true}')||{}, k=Object.keys(o).find(x=>o[x]); return k?{[k]:true}:{}; }catch{ return {workcard:true}; } })();
 function syncCards(){
   document.querySelectorAll("#screen section.export[id]").forEach(sec=>{
     const open=!!state.cardsOpen[sec.id]; sec.classList.toggle("collapsed",!open);
@@ -1846,7 +1857,7 @@ function updateZones(){
   renderSubList();
   syncCards();
 }
-/* ---------- Peta Kolam (map card, main page, every user level) ----------
+/* ---------- Peta Lokasi Kolam (map card, main page, every user level) ----------
    Pins come from la/lo in LOCS. The Leaflet library and the OpenStreetMap background load only when the card is first
    opened, so phones that never open it download nothing extra. The zone, search and map position are kept in state.map,
    so Back from a kolam page returns to the same view. */
@@ -1866,14 +1877,14 @@ function loadLeaflet(){
   });
 }
 function mapCardHtml(){
-  return `<section class="export" id="mapcard"><span class="export-ic">${ICON.map}</span><span class="export-t">Peta Kolam</span>
+  return `<section class="export" id="mapcard"><span class="export-ic">${ICON.map}</span><span class="export-t">Peta Lokasi Kolam</span>
       <span class="export-s">Lokasi semua <span class="num">${LOCS.length}</span> kolam. Tekan titik untuk melihat kolam itu.</span>
       <form class="mapform" id="mapform" role="search"><div class="search">${ICON.search}<label class="vh" for="mapq">Cari kolam dalam peta</label>
         <input id="mapq" type="search" enterkeyhint="search" placeholder="Cari kolam" autocomplete="off" value="${esc(state.map.q)}"></div><button class="btn" type="submit">Cari</button></form>
       <div class="chips mapchips" id="mapchips" role="group" aria-label="Tapis zon"></div>
       <p class="mapmsg" id="mapmsg" role="status"></p>
       <div class="tlist mapres" id="mapres"></div>
-      <div class="mapwrap"><div class="mapbox" id="mapbox" role="region" aria-label="Peta kolam"></div><div class="mapload" id="mapload"></div></div>
+      <div class="mapwrap"><div class="mapbox" id="mapbox" role="region" aria-label="Peta lokasi kolam"></div><div class="mapload" id="mapload"></div></div>
     </section>`;
 }
 const mapWords=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
