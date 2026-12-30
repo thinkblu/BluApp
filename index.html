@@ -224,6 +224,32 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .export-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--sunken);overflow:hidden;margin-top:10px}
 .export-bar i{display:block;height:100%;background:var(--accent);transition:width .2s}
 
+/* Peta Kolam: map of every kolam. isolation keeps Leaflet's layers under the sticky header.
+   leaflet.css is added after this sheet, so rules that change its look start with #mapbox. */
+.mapform{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.mapform .search{margin:0}
+.mapform .search input{background:var(--bg)}
+.export .mapform .btn{grid-column:auto;margin:0;width:auto;padding:12px 18px}
+.mapchips{grid-column:1/-1;margin:8px 0 0;gap:6px}
+.mapchips .chip{padding:7px 10px;font-size:.84rem}
+.mapchips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.mapmsg{grid-column:1/-1;margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.mapmsg:empty,.mapres:empty{display:none}
+.mapres{grid-column:1/-1;margin-top:8px;max-height:232px;overflow-y:auto}
+.mapwrap{grid-column:1/-1;position:relative;margin-top:10px}
+.mapbox{height:clamp(320px,58vh,520px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sunken);isolation:isolate;z-index:0}
+.mapload{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--muted);font-size:.9rem}
+#mapbox{font:400 14px/1.4 var(--f-body)}
+#mapbox .leaflet-popup-content-wrapper,#mapbox .leaflet-popup-tip{background:var(--surface);color:var(--ink)}
+#mapbox .leaflet-popup-content{margin:12px 14px;width:240px!important}
+#mapbox .leaflet-popup-close-button{width:32px;height:32px;font-size:20px;line-height:32px;color:var(--muted)}
+#mapbox .mp-t{font-weight:600;font-size:1rem;line-height:1.25;padding-right:18px}
+#mapbox .mp-s{color:var(--muted);font-size:.88rem;margin:2px 0 6px}
+#mapbox .mp .btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:10px 8px;font-size:.9rem;color:var(--accent-ink)}
+#mapbox .mp .navlinks{margin-top:8px;gap:6px;grid-template-columns:1.25fr 1fr}
+#mapbox .mp .navlinks a{grid-column:auto;margin:0;background:var(--surface);border:1px solid var(--accent);color:var(--accent);font-size:.82rem;padding:9px 4px}
+#mapbox .mp .navlinks svg{width:15px;height:15px}
+
 /* Location list */
 .search{position:relative;margin:6px 0 10px}
 .search input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 40px;font-size:1rem}
@@ -691,6 +717,7 @@ const ICON = {
   report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M12 10.5v7M9 14.5l3 3 3-3"/></svg>',
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3.5H9z"/><path d="M8.5 12l1.5 1.5 2.5-2.5M8.5 17l1.5 1.5 2.5-2.5M14.5 12.3H16M14.5 17.3H16"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500z"/><path d="M12 6.500v14"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
@@ -1628,6 +1655,7 @@ function signOut(){
   if(unsubUsers){ unsubUsers(); unsubUsers=null; } usersMap={};
   if(sb) sb.auth.signOut().catch(()=>{});
   if(unsub){unsub();unsub=null} state.reports={}; state.reviews={}; state.noteDraft={}; state.rcache={};
+  mapStop(); state.map=newMapState();
   go("auth",{authMode:"login"});
 }
 function renderAuth(){
@@ -1663,6 +1691,7 @@ async function submitAuth(){
   }catch(e){ fail("Log masuk gagal. Semak sambungan dan cuba lagi."); }
 }
 document.addEventListener("submit",e=>{
+  if(e.target.id==="mapform"){ e.preventDefault(); document.getElementById("mapq").blur(); mapSearch(); }
   if(e.target.id==="authform"){ e.preventDefault(); submitAuth(); }
   if(e.target.id==="pwform"){ e.preventDefault(); submitPwChange(); }
   if(e.target.id==="resetform"){ e.preventDefault(); submitReset(); }
@@ -1706,7 +1735,7 @@ window.addEventListener("popstate",e=>{
   const y=h.y||0; requestAnimationFrame(()=>window.scrollTo(0,y));
 });
 function go(screen,opts={}){
-  navSaveCurrent();
+  navSaveCurrent(); mapStop();
   if(screen==="admin" && !state.isAdmin && !state.isOwner) screen=state.me?"zones":"auth";
   if(screen==="jadual" && !state.jMonth) state.jMonth=state.month;
   if(screen==="jadual" && !navPop) state.jFilter="all";
@@ -1758,6 +1787,7 @@ function renderZones(){
   scr().innerHTML=`
     <div class="whoami">Log masuk sebagai <b id="me-name"></b><span class="links">${state.isAdmin?`<button class="linkbtn" data-go="admin">Admin</button>`:""}<button class="linkbtn" data-go="pwchange">Tukar kata laluan</button><button class="linkbtn" data-act="logout">Log keluar</button></span></div>
     <section class="export" id="jadcard"><span class="export-ic">${ICON.cal}</span><span class="export-t">Jadual Kerja</span><span class="export-s">Tarikh dirancang (Hari 1, 2, 3…) berbanding tarikh sebenar Hantar bagi setiap kolam, untuk mana-mana bulan.</span><button class="btn" data-go="jadual">Buka jadual</button></section>
+    ${mapCardHtml()}
     <h1>Pilih zon</h1>
     <p class="lede" id="zdate"></p>
     <div class="zones">${["A","B"].map(z=>`
@@ -1776,7 +1806,7 @@ function renderZones(){
   document.getElementById("me-name").textContent=state.me?`${state.me.display} · ${state.me.role==="admin"?"Admin":"Pekerja"}`:"";
   updateZones();
 }
-// Main-page cards (Jadual Kerja, Laporan LK-1e, Senarai Kolam Siap) start closed and work as an accordion:
+// Main-page cards (Jadual Kerja, Peta Kolam, Laporan LK-1e, Senarai Kolam Siap) start closed and work as an accordion:
 // at most one is open, and opening one closes the other. This device remembers which one was left open.
 state.cardsOpen=(()=>{ try{ const o=JSON.parse(localStorage.getItem("fkk-cards")||"{}")||{}, k=Object.keys(o).find(x=>o[x]); return k?{[k]:true}:{}; }catch{ return {}; } })();
 function syncCards(){
@@ -1785,11 +1815,13 @@ function syncCards(){
     const t=sec.querySelector(".export-t");
     if(t){ t.setAttribute("role","button"); t.tabIndex=0; t.setAttribute("aria-expanded",String(open)); }
   });
+  if(state.cardsOpen.mapcard) mapStart();
 }
 function toggleCard(sec){
   if(!sec?.id) return;
   state.cardsOpen=state.cardsOpen[sec.id]?{}:{[sec.id]:true}; // open this one alone, or close it
   try{ localStorage.setItem("fkk-cards",JSON.stringify(state.cardsOpen)); }catch{}
+  if(sec.id==="mapcard") mapErr=false; // reopening the card tries a failed map again
   syncCards();
 }
 { // the LK-1e and Senarai cards also redraw on their own (date pickers, progress); keep the header state after each redraw
@@ -1813,6 +1845,104 @@ function updateZones(){
   renderExport();
   renderSubList();
   syncCards();
+}
+/* ---------- Peta Kolam (map card, main page, every user level) ----------
+   Pins come from la/lo in LOCS. The Leaflet library and the OpenStreetMap background load only when the card is first
+   opened, so phones that never open it download nothing extra. The zone, search and map position are kept in state.map,
+   so Back from a kolam page returns to the same view. */
+const MAP_COLOR={A:"#1a3a70",B:"#d1660a"}; // fixed: the map background is light in dark mode too
+const newMapState=()=>({z:"all",q:"",sel:null,msg:"",view:null});
+state.map=newMapState();
+let mapObj=null, mapPins={}, mapErr=false, leafletP=null;
+function loadLeaflet(){
+  if(window.L?.map) return Promise.resolve();
+  return leafletP??=new Promise((ok,no)=>{
+    const base="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/", fail=()=>{ leafletP=null; css.remove(); js.remove(); no(new Error("leaflet")); };
+    const css=Object.assign(document.createElement("link"),{rel:"stylesheet",href:base+"leaflet.css",integrity:"sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",crossOrigin:"anonymous"});
+    const js=Object.assign(document.createElement("script"),{src:base+"leaflet.js",integrity:"sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH",crossOrigin:"anonymous"});
+    let n=2; const done=()=>{ if(!--n) ok(); };
+    css.onload=js.onload=done; css.onerror=js.onerror=fail;
+    document.head.append(css,js);
+  });
+}
+function mapCardHtml(){
+  return `<section class="export" id="mapcard"><span class="export-ic">${ICON.map}</span><span class="export-t">Peta Kolam</span>
+      <span class="export-s">Lokasi semua <span class="num">${LOCS.length}</span> kolam. Tekan titik untuk melihat kolam itu.</span>
+      <form class="mapform" id="mapform" role="search"><div class="search">${ICON.search}<label class="vh" for="mapq">Cari kolam dalam peta</label>
+        <input id="mapq" type="search" enterkeyhint="search" placeholder="Cari kolam" autocomplete="off" value="${esc(state.map.q)}"></div><button class="btn" type="submit">Cari</button></form>
+      <div class="chips mapchips" id="mapchips" role="group" aria-label="Tapis zon"></div>
+      <p class="mapmsg" id="mapmsg" role="status"></p>
+      <div class="tlist mapres" id="mapres"></div>
+      <div class="mapwrap"><div class="mapbox" id="mapbox" role="region" aria-label="Peta kolam"></div><div class="mapload" id="mapload"></div></div>
+    </section>`;
+}
+const mapWords=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
+function mapMatches(z=state.map.z,q=state.map.q){ // every word typed must appear in the kolam's name
+  const w=mapWords(q); return LOCS.filter(l=>(z==="all"||l.z===z)&&w.every(x=>l.n.toLowerCase().includes(x)));
+}
+function mapUi(){ // zone buttons, message and result list
+  const el=document.getElementById("mapchips"); if(!el) return;
+  const m=state.map, hits=mapMatches();
+  el.innerHTML=[["all","Semua"],["A","Zon A"],["B","Zon B"]].map(([k,t])=>`<button class="chip" type="button" data-act="mzone" data-z="${k}" aria-pressed="${m.z===k}">${MAP_COLOR[k]?`<i style="background:${MAP_COLOR[k]}"></i>`:""}${t}<span class="n">${mapMatches(k,"").length}</span></button>`).join("");
+  document.getElementById("mapmsg").textContent=m.msg;
+  document.getElementById("mapres").innerHTML=m.q&&!m.sel?hits.map(l=>`<button class="trow" type="button" data-act="mpick" data-id="${l.id}"><span class="trow-main"><span class="row-t">${esc(l.t)}</span><span class="row-s">Zon ${l.z} · ${esc(l.j)} · ${esc(l.k)}</span></span>${ICON.chev}</button>`).join(""):"";
+}
+const mapRadius=()=>{ const z=mapObj.getZoom(); return z>=15?11:z>=13?9:7; };
+function mapPopup(l){ return `<div class="mp"><div class="mp-t">${esc(l.t)}</div><div class="mp-s">Zon ${l.z} · ${esc(l.j)} · ${esc(l.k)}${l.sz?`<br>Saiz: ${fmtM2(l.sz)}`:""}</div>
+    <div class="mp-s">${pill(status(l.id))}</div><button class="btn" type="button" data-loc="${l.id}" data-z="${l.z}">Buka halaman kolam</button>${navLinks(l)}</div>`; }
+function mapDraw(fit){ // show only the pins that match the zone and search
+  if(!mapObj) return;
+  const hits=mapMatches(), on=new Set(hits.map(l=>l.id));
+  for(const [id,p] of Object.entries(mapPins)) on.has(id)?p.addTo(mapObj):p.remove();
+  if(fit&&hits.length) mapObj.fitBounds(hits.map(l=>[l.la,l.lo]),{padding:[24,24],maxZoom:16});
+}
+async function mapStart(){
+  if(mapObj){ mapObj.invalidateSize(); return; }
+  if(mapErr) return;
+  const load=document.getElementById("mapload"); if(!load) return;
+  mapUi(); load.hidden=false; load.textContent="Memuatkan peta…";
+  try{ await loadLeaflet(); }
+  catch{ mapErr=true; const e=document.getElementById("mapload"); if(e) e.innerHTML=`<span>Peta tidak dapat dimuatkan. Semak sambungan internet.</span><button class="sbtn" type="button" data-act="mretry">Cuba lagi</button>`; return; }
+  const box=document.getElementById("mapbox");
+  if(mapObj||!box||!state.cardsOpen.mapcard) return; // the card was closed, or the page left, while loading
+  document.getElementById("mapload").hidden=true;
+  mapObj=L.map(box,{zoomControl:false,zoomSnap:.5,preferCanvas:true,renderer:L.canvas({tolerance:6,padding:.3}),maxZoom:19});
+  mapObj.attributionControl.setPrefix(false);
+  L.control.zoom({position:"bottomleft",zoomInTitle:"Zum masuk",zoomOutTitle:"Zum keluar"}).addTo(mapObj);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(mapObj);
+  const v=state.map.view;
+  if(v) mapObj.setView(v.c,v.zoom); else mapObj.fitBounds(LOCS.map(l=>[l.la,l.lo]),{padding:[14,14]});
+  mapPins={};
+  for(const l of LOCS) if(Number.isFinite(l.la)&&Number.isFinite(l.lo))
+    mapPins[l.id]=L.circleMarker([l.la,l.lo],{radius:mapRadius(),color:"#fff",weight:2,fillColor:MAP_COLOR[l.z],fillOpacity:1}).bindPopup(()=>mapPopup(l),{minWidth:240,maxWidth:240});
+  mapObj.on("zoomend",()=>{ const r=mapRadius(); for(const p of Object.values(mapPins)) p.setRadius(r); });
+  mapDraw(!v&&(state.map.z!=="all"||!!state.map.q));
+  if(state.map.sel) mapPins[state.map.sel]?.openPopup();
+}
+function mapStop(){ // before the page changes: remember the view, then release the map
+  if(!mapObj) return;
+  const c=mapObj.getCenter(); state.map.view={c:[c.lat,c.lng],zoom:mapObj.getZoom()};
+  mapObj.remove(); mapObj=null; mapPins={};
+}
+function mapZone(z){ // changing zone keeps the words searched for, if any
+  const m=state.map; m.z=z; m.sel=null; m.view=null; mapObj?.closePopup();
+  m.msg=m.q?(n=>n?`${n} kolam sepadan dengan “${m.q}”.`:`Tiada kolam sepadan dengan “${m.q}” dalam Zon ${z}.`)(mapMatches().length):"";
+  mapUi(); mapDraw(true);
+}
+function mapPick(id){
+  const l=byId[id], m=state.map; m.sel=id; m.msg=`Menunjukkan ${l.t}, ${l.j}, ${l.k}.`;
+  mapUi(); mapDraw(false);
+  const p=mapPins[id]; if(p){ mapObj.setView([l.la,l.lo],17,{animate:false}); p.openPopup(); }
+}
+function mapSearch(){
+  const m=state.map, q=document.getElementById("mapq").value.trim().replace(/\s+/g," ");
+  m.q=q; m.sel=null; mapObj?.closePopup();
+  if(!q){ m.msg=""; mapUi(); mapDraw(true); return; }
+  let hits=mapMatches(), other="";
+  if(!hits.length&&m.z!=="all"&&mapMatches("all").length){ other=`Tiada dalam Zon ${m.z}, jadi semua zon ditunjukkan. `; m.z="all"; hits=mapMatches(); }
+  if(hits.length===1){ mapPick(hits[0].id); if(other){ m.msg=other+m.msg; mapUi(); } return; }
+  m.msg=hits.length?`${other}${hits.length} kolam sepadan dengan “${q}”. Pilih satu:`:`Tiada kolam sepadan dengan “${q}”.`;
+  mapUi(); mapDraw(true);
 }
 // "Perlu tindakan": rejected photos for everyone, the review queue for admins
 function renderTodo(){
@@ -2235,6 +2365,9 @@ document.addEventListener("click",e=>{
   if(aa==="jprev"||aa==="jnext"){ const nx=shiftMonth(state.jMonth,aa==="jprev"?-1:1); if(nx<JADUAL_FIRST||nx>shiftMonth(thisMonth(),12)) return; state.jMonth=nx; renderJadual(); return; }
   if(aa==="jfilter"){ const f=t.dataset.f; state.jFilter=state.jFilter===f?"all":f; updateJadual(); document.querySelector(`#jbody .jstat[data-f="${f}"]`)?.focus({preventScroll:true}); return; } // tapping the active card again shows all days
   if(aa==="jday"){ const k=`${state.jMonth}|${t.dataset.d}`; state.jOpen[k]=!isJOpen(state.jMonth,+t.dataset.d); updateJadual(); return; }
+  if(aa==="mzone"){ mapZone(t.dataset.z); document.querySelector(`#mapchips [data-z="${t.dataset.z}"]`)?.focus({preventScroll:true}); return; }
+  if(aa==="mpick"){ mapPick(t.dataset.id); return; }
+  if(aa==="mretry"){ mapErr=false; mapStart(); return; }
   if(aa==="azip"){ downloadMonthZip(); return; }
   if(aa==="adel"){ state.adminDel={ok:false}; renderAdmin(); return; }
   if(aa==="adelno"){ state.adminDel=null; renderAdmin(); return; }
@@ -2287,6 +2420,7 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="q"){state.q=e.target.value;updateList()}
+  if(e.target.id==="mapq"&&!e.target.value&&state.map.q) mapSearch(); // clearing the box shows every kolam again
   if(e.target.id==="k-note"&&state.locId){
     const v=e.target.value, saved=state.reports[state.locId]?.note?.text||""; state.noteDraft[noteKey(state.locId)]=v;
     const dirty=v.trim()!==saved, c=document.getElementById("k-note-cnt"), b=document.getElementById("k-note-save"), m=document.getElementById("k-note-meta");
