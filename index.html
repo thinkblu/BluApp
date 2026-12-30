@@ -196,6 +196,14 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .export{margin-top:18px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .export-ic{width:44px;height:44px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
 .export-ic svg{width:24px;height:24px}
+/* Main-page cards: one colour per card, white symbol, same in light and dark mode.
+   Red is left out because it marks rejected photos. */
+#jadcard .export-ic{background:#2563eb;color:#fff}
+#workcard .export-ic{background:#d9480f;color:#fff}
+#mapcard .export-ic{background:#0b7a53;color:#fff}
+#export .export-ic{background:#7c3aed;color:#fff}
+#sublist .export-ic{background:#0e7490;color:#fff}
+#manual .export-ic{background:#be185d;color:#fff}
 .export-t{font-weight:700;font-size:1.2rem;line-height:1.2}
 /* Collapsible cards on the main page: tap the icon or title; closed cards show only their header */
 .export .export-ic,.export .export-t{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
