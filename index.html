@@ -2016,7 +2016,7 @@ function updateList(){
   document.getElementById("list").innerHTML = rows.length ? rows.map(l=>{
     const {s,c}=info[l.id];
     const extra=c.pend&&state.isAdmin&&s!=="check"?`<span class="row-pend">${c.pend} belum disemak</span>`:"";
-    return `<button class="row" data-loc="${l.id}"><span class="row-main"><div class="row-t">${esc(l.t)}</div><div class="row-s">${esc(l.j)} · ${esc(l.k)}</div>${sentOf(l.id)?`<div class="row-d">${ICON.send}${sentLine(sentOf(l.id))}</div>`:""}${state.reports[l.id]?.note?.text?`<div class="row-n">Catatan: ${esc(state.reports[l.id].note.text)}</div>`:""}</span>
+    return `<button class="row" data-loc="${l.id}"><span class="row-main"><div class="row-t">${esc(l.t)}</div><div class="row-s">${esc(l.j)} · ${esc(l.k)}</div>${l.sz?`<div class="row-s">Saiz: ${fmtM2(l.sz)}</div>`:""}${sentOf(l.id)?`<div class="row-d">${ICON.send}${sentLine(sentOf(l.id))}</div>`:""}${state.reports[l.id]?.note?.text?`<div class="row-n">Catatan: ${esc(state.reports[l.id].note.text)}</div>`:""}</span>
       <span class="row-side">${pill(s)}${extra}${dots(l.id)}</span></button>`}).join("")
     : `<div class="empty">Tiada lokasi sepadan${q?` dengan “${esc(state.q)}”`:""}.</div>`;
 }
