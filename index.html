@@ -251,12 +251,22 @@ h1{font:700 2rem/1.05 var(--f-display);margin:14px 0 4px;text-wrap:balance;lette
 .mapchips .chip{padding:7px 10px;font-size:.84rem}
 .mapchips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .mapmsg{grid-column:1/-1;margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.mapmsg+.mapmsg{margin-top:4px}
 .mapmsg:empty,.mapres:empty{display:none}
 .mapres{grid-column:1/-1;margin-top:8px;max-height:232px;overflow-y:auto}
 .mapwrap{grid-column:1/-1;position:relative;margin-top:10px}
 .mapbox{height:clamp(320px,58vh,520px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sunken);isolation:isolate;z-index:0}
 .mapload{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--muted);font-size:.9rem}
+.maploc{position:absolute;right:10px;bottom:30px;z-index:1;display:flex;align-items:center;gap:6px;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--accent);font:600 .88rem/1 var(--f-body);box-shadow:0 1px 5px rgba(0,0,0,.25);cursor:pointer}
+.maploc svg{width:18px;height:18px}
+.mapload:not([hidden])~.maploc{display:none}
 #mapbox{font:400 14px/1.4 var(--f-body)}
+#mapbox .me{position:relative}
+#mapbox .me-dot{position:absolute;left:0;top:0;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+#mapbox .me-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:#1a73e8;opacity:0;z-index:-1;animation:mepulse 2s ease-out infinite}
+#mapbox .me-t{position:absolute;left:50%;top:24px;transform:translateX(-50%);white-space:nowrap;padding:2px 7px;border-radius:6px;background:#1a73e8;color:#fff;font-weight:600;font-size:.76rem;line-height:1.4;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+@keyframes mepulse{0%{transform:scale(1);opacity:.45}100%{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){#mapbox .me-dot::after{animation:none}}
 #mapbox .leaflet-popup-content-wrapper,#mapbox .leaflet-popup-tip{background:var(--surface);color:var(--ink)}
 #mapbox .leaflet-popup-content{margin:12px 14px;width:240px!important}
 #mapbox .leaflet-popup-close-button{width:32px;height:32px;font-size:20px;line-height:32px;color:var(--muted)}
@@ -737,6 +747,7 @@ const ICON = {
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500z"/><path d="M12 6.500v14"/></svg>',
+  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.500" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 
@@ -1835,7 +1846,7 @@ function syncCards(){
     const t=sec.querySelector(".export-t");
     if(t){ t.setAttribute("role","button"); t.tabIndex=0; t.setAttribute("aria-expanded",String(open)); }
   });
-  if(state.cardsOpen.mapcard) mapStart();
+  if(state.cardsOpen.mapcard) mapStart(); else { meStop(); meGo=false; meMsg(""); }
 }
 function toggleCard(sec){
   if(!sec?.id) return;
@@ -1891,9 +1902,9 @@ function mapCardHtml(){
       <form class="mapform" id="mapform" role="search"><div class="search">${ICON.search}<label class="vh" for="mapq">Cari kolam dalam peta</label>
         <input id="mapq" type="search" enterkeyhint="search" placeholder="Cari kolam" autocomplete="off" value="${esc(state.map.q)}"></div><button class="btn" type="submit">Cari</button></form>
       <div class="chips mapchips" id="mapchips" role="group" aria-label="Tapis zon"></div>
-      <p class="mapmsg" id="mapmsg" role="status"></p>
+      <p class="mapmsg" id="mapmsg" role="status"></p><p class="mapmsg" id="mapgps" role="status"></p>
       <div class="tlist mapres" id="mapres"></div>
-      <div class="mapwrap"><div class="mapbox" id="mapbox" role="region" aria-label="Peta lokasi kolam"></div><div class="mapload" id="mapload"></div></div>
+      <div class="mapwrap"><div class="mapbox" id="mapbox" role="region" aria-label="Peta lokasi kolam"></div><div class="mapload" id="mapload"></div><button class="maploc" type="button" data-act="mloc">${ICON.me}Lokasi saya</button></div>
     </section>`;
 }
 const mapWords=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1916,8 +1927,45 @@ function mapDraw(fit){ // show only the pins that match the zone and search
   for(const [id,p] of Object.entries(mapPins)) on.has(id)?p.addTo(mapObj):p.remove();
   if(fit&&hits.length) mapObj.fitBounds(hits.map(l=>[l.la,l.lo]),{padding:[24,24],maxZoom:16});
 }
+/* "Anda di sini": while the map is open the phone's GPS is followed and shown as a blue dot, with a circle for its
+   accuracy. The dot moves with the person but the map stays put until Lokasi saya is pressed. The position stays on
+   the phone: nothing is saved or sent. GPS stops when the card is closed or the page changes. */
+let meWatch=null, meDot=null, meArea=null, meGo=false; // meGo: Lokasi saya was pressed, move there at the first fix
+const meMsg=t=>{ const e=document.getElementById("mapgps"); if(e) e.textContent=t; };
+function meStart(){
+  if(meWatch!=null||!mapObj) return;
+  if(!navigator.geolocation){ if(meGo){ meGo=false; meMsg("Pelayar ini tidak menyokong lokasi."); } return; }
+  meWatch=navigator.geolocation.watchPosition(p=>{
+    if(!mapObj) return;
+    const at=[p.coords.latitude,p.coords.longitude], acc=Math.max(p.coords.accuracy||0,5);
+    if(meDot){ meDot.setLatLng(at); meArea.setLatLng(at).setRadius(acc); }
+    else {
+      meArea=L.circle(at,{radius:acc,interactive:false,stroke:false,fillColor:"#1a73e8",fillOpacity:.15}).addTo(mapObj).bringToBack();
+      meDot=L.marker(at,{interactive:false,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:"me",iconSize:[20,20],html:'<span class="me-dot"></span><span class="me-t">Anda di sini</span>'})}).addTo(mapObj);
+    }
+    if(meGo) meShow();
+  },e=>{
+    if(e.code===1) meStop(); // refused: pressing Lokasi saya asks again
+    if(!meGo) return; // stay quiet unless the person asked for it
+    if(e.code===1) meGo=false;
+    meMsg(e.code===1?"Akses lokasi tidak dibenarkan. Benarkan lokasi untuk laman ini dalam tetapan pelayar, kemudian tekan Lokasi saya.":"Lokasi belum dapat dikesan. Pastikan GPS telefon dihidupkan.");
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:10000});
+}
+function meStop(){
+  if(meWatch!=null) navigator.geolocation.clearWatch(meWatch);
+  meWatch=null; meDot?.remove(); meArea?.remove(); meDot=meArea=null;
+}
+function meShow(){ // zoom to the person, less closely when the fix is rough
+  meGo=false; meMsg(""); mapObj.closePopup();
+  mapObj.fitBounds(meDot.getLatLng().toBounds(meArea.getRadius()*2),{maxZoom:17});
+}
+function meFind(){
+  if(!mapObj) return;
+  if(meDot){ meShow(); return; }
+  meGo=true; meMsg("Mencari lokasi anda…"); meStart();
+}
 async function mapStart(){
-  if(mapObj){ mapObj.invalidateSize(); return; }
+  if(mapObj){ mapObj.invalidateSize(); meStart(); return; }
   if(mapErr) return;
   const load=document.getElementById("mapload"); if(!load) return;
   mapUi(); load.hidden=false; load.textContent="Memuatkan peta…";
@@ -1938,11 +1986,12 @@ async function mapStart(){
   mapObj.on("zoomend",()=>{ const r=mapRadius(); for(const p of Object.values(mapPins)) p.setRadius(r); });
   mapDraw(!v&&(state.map.z!=="all"||!!state.map.q));
   if(state.map.sel) mapPins[state.map.sel]?.openPopup();
+  meStart();
 }
 function mapStop(){ // before the page changes: remember the view, then release the map
   if(!mapObj) return;
   const c=mapObj.getCenter(); state.map.view={c:[c.lat,c.lng],zoom:mapObj.getZoom()};
-  mapObj.remove(); mapObj=null; mapPins={};
+  meStop(); meGo=false; mapObj.remove(); mapObj=null; mapPins={};
 }
 function mapZone(z){ // changing zone keeps the words searched for, if any
   const m=state.map; m.z=z; m.sel=null; m.view=null; mapObj?.closePopup();
@@ -2387,6 +2436,7 @@ document.addEventListener("click",e=>{
   if(aa==="jday"){ const k=`${state.jMonth}|${t.dataset.d}`; state.jOpen[k]=!isJOpen(state.jMonth,+t.dataset.d); updateJadual(); return; }
   if(aa==="mzone"){ mapZone(t.dataset.z); document.querySelector(`#mapchips [data-z="${t.dataset.z}"]`)?.focus({preventScroll:true}); return; }
   if(aa==="mpick"){ mapPick(t.dataset.id); return; }
+  if(aa==="mloc"){ meFind(); return; }
   if(aa==="mretry"){ mapErr=false; mapStart(); return; }
   if(aa==="azip"){ downloadMonthZip(); return; }
   if(aa==="adel"){ state.adminDel={ok:false}; renderAdmin(); return; }
